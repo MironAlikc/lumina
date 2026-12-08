@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:lumina/features/goals/domain/entities/goal_expense.dart';
 
 part 'goal_expense_model.g.dart';
 
@@ -30,6 +31,24 @@ class GoalExpenseModel extends HiveObject {
     required this.icon,
     required this.colorValue,
   });
+
+  GoalExpense toEntity() => GoalExpense(
+        id: id,
+        title: title,
+        targetAmount: targetAmount,
+        currentAmount: currentAmount,
+        icon: icon,
+        colorValue: colorValue,
+      );
+
+  factory GoalExpenseModel.fromEntity(GoalExpense entity) => GoalExpenseModel(
+        id: entity.id,
+        title: entity.title,
+        targetAmount: entity.targetAmount,
+        currentAmount: entity.currentAmount,
+        icon: entity.icon,
+        colorValue: entity.colorValue,
+      );
 
   GoalExpenseModel copyWith({
     String? id,

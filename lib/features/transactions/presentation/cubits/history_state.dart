@@ -10,7 +10,7 @@ enum HistoryViewMode { list, calendar, table }
 
 @immutable
 class HistoryState extends Equatable {
-  HistoryState({
+  const HistoryState({
     this.allRecords = const [],
     this.filteredRecords = const [],
     this.totalBalance = 0.0,
@@ -20,13 +20,20 @@ class HistoryState extends Equatable {
     this.dateFilter = DateFilterType.all,
     this.selectedCategoryKey,
     this.searchQuery = '',
-    int? selectedMonth,
-    int? selectedYear,
+    this.selectedMonth = 1,
+    this.selectedYear = 2026,
     this.budgetLimit = 0.0,
     this.isLoading = false,
     this.viewMode = HistoryViewMode.list,
-  })  : selectedMonth = selectedMonth ?? DateTime.now().month,
-        selectedYear = selectedYear ?? DateTime.now().year;
+  });
+
+  factory HistoryState.initial() {
+    final now = DateTime.now();
+    return HistoryState(
+      selectedMonth: now.month,
+      selectedYear: now.year,
+    );
+  }
 
   final List<HistoryExpense> allRecords;
   final List<HistoryExpense> filteredRecords;

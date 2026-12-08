@@ -4,12 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
-import 'package:lumina/features/receipts/data/services/receipt_parser.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 import 'package:lumina/features/receipts/presentation/widgets/receipt_account_picker.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
@@ -42,13 +42,11 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
     _selected.addAll(List.generate(_lines.length, (i) => i));
   }
 
-  /// Выбор пользователя, затем подсказка парсера, затем первая категория.
-  /// Считается при отрисовке, поэтому загрузка категорий позже ничего не ломает.
   CustomCategory? _effective(List<CustomCategory> expenses, int index) {
     if (expenses.isEmpty) return null;
     for (final id in [
       _chosenCategory[index],
-      _lines[index].suggestedCategoryId
+      _lines[index].suggestedCategoryId,
     ]) {
       final found = expenses.where((c) => c.id == id).firstOrNull;
       if (found != null) return found;
@@ -59,12 +57,14 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
   Future<void> _pickCategory(int index, List<CustomCategory> expenses) async {
     if (expenses.isEmpty) return;
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     final picked = await showModalBottomSheet<CustomCategory>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: LuminaColors.surface,
+      backgroundColor: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -78,10 +78,10 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   loc.chooseCategory,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                   ),
                 ),
               ),
@@ -96,7 +96,10 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                         backgroundColor: c.color.withValues(alpha: 0.15),
                         child: Icon(c.icon, color: c.color, size: 20),
                       ),
-                      title: Text(c.localizedName(loc)),
+                      title: Text(
+                        c.localizedName(loc),
+                        style: TextStyle(color: mainText),
+                      ),
                       onTap: () => Navigator.pop(ctx, c),
                     ),
                 ],
@@ -161,8 +164,6 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
       }
       if (mounted) navigator.pop(true);
     } catch (_) {
-      // Всё или ничего: откатываем уже сохранённые позиции вместе с балансом,
-      // иначе повторная попытка создаст дубли.
       for (final id in savedIds.reversed) {
         try {
           await cubit.removeRecord(id);
@@ -181,6 +182,15 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
     final symbol = context.watch<CurrencyCubit>().state.symbol;
     final catState = context.watch<CategoriesCubit>().state;
     final accounts = context.watch<AccountCubit>().state.accounts;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final expenses = catState is CategoriesLoaded
         ? [
@@ -199,9 +209,9 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
     final canSave = !_saving && _selected.isNotEmpty && expenses.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: LuminaColors.background,
+        backgroundColor: bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -243,8 +253,8 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
               children: [
                 Text(
                   loc.receiptLines,
-                  style: const TextStyle(
-                    color: LuminaColors.textSecondary,
+                  style: TextStyle(
+                    color: secondaryText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -281,7 +291,7 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                 }
 
                 return Material(
-                  color: LuminaColors.surface,
+                  color: surfaceColor,
                   borderRadius: LuminaDimensions.borderRadiusMedium,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -300,9 +310,9 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                                   line.name,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: LuminaColors.textMain,
+                                    color: mainText,
                                   ),
                                 ),
                                 InkWell(
@@ -318,8 +328,8 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                                           category?.icon ??
                                               Icons.category_outlined,
                                           size: 16,
-                                          color: category?.color ??
-                                              LuminaColors.textSecondary,
+                                          color:
+                                              category?.color ?? secondaryText,
                                         ),
                                         const SizedBox(width: 6),
                                         Flexible(
@@ -336,9 +346,10 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                                             ),
                                           ),
                                         ),
-                                        const Icon(
+                                        Icon(
                                           Icons.expand_more_rounded,
                                           size: 16,
+                                          color: secondaryText,
                                         ),
                                       ],
                                     ),
@@ -350,17 +361,17 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
                           const SizedBox(width: 8),
                           Text(
                             '${money.format(line.price)} $symbol',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: LuminaColors.textMain,
+                              color: mainText,
                             ),
                           ),
                           IconButton(
                             tooltip: loc.change,
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.edit_outlined,
                               size: 18,
-                              color: LuminaColors.textSecondary,
+                              color: secondaryText,
                             ),
                             onPressed: () => _editLine(index),
                           ),
@@ -378,7 +389,6 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
   }
 }
 
-/// Диалог правки названия и цены позиции: OCR часто ошибается.
 class _LineEditor extends StatefulWidget {
   const _LineEditor({required this.line});
 
@@ -398,10 +408,7 @@ class _LineEditorState extends State<_LineEditor> {
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.line.name);
-    final p = widget.line.price;
-    _price = TextEditingController(
-      text: p.toStringAsFixed(p == p.roundToDouble() ? 0 : 2),
-    );
+    _price = TextEditingController(text: Money.forInput(widget.line.price));
   }
 
   @override
@@ -413,18 +420,23 @@ class _LineEditorState extends State<_LineEditor> {
 
   void _submit() {
     final name = _name.text.trim();
-    final price = ReceiptParser.parseAmount(_price.text);
+    final price = Money.parse(_price.text);
     setState(() {
       _nameError = name.isEmpty;
       _priceError = price == null || price <= 0;
     });
-    if (_nameError || _priceError) return;
-    Navigator.of(context).pop(widget.line.copyWith(name: name, price: price));
+    if (_nameError || _priceError) {
+      HapticFeedback.heavyImpact();
+      return;
+    }
+    Navigator.of(context).pop(widget.line.copyWith(name: name, price: price!));
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -434,10 +446,10 @@ class _LineEditorState extends State<_LineEditor> {
         children: [
           Text(
             loc.change,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: mainText,
             ),
           ),
           const SizedBox(height: 16),
@@ -446,6 +458,9 @@ class _LineEditorState extends State<_LineEditor> {
             maxLength: 80,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_nameError) setState(() => _nameError = false);
+            },
             decoration: InputDecoration(
               labelText: loc.nameLabel,
               counterText: '',
@@ -457,8 +472,12 @@ class _LineEditorState extends State<_LineEditor> {
             controller: _price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
             ],
+            onChanged: (_) {
+              if (_priceError) setState(() => _priceError = false);
+            },
+            onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
               labelText: loc.amountLabel,
               errorText: _priceError ? loc.amountRequired : null,

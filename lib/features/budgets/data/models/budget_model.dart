@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:lumina/features/budgets/domain/entities/budget.dart';
 
 part 'budget_model.g.dart';
 
@@ -26,6 +27,22 @@ class BudgetModel extends HiveObject {
     required this.month,
     required this.year,
   });
+
+  Budget toEntity() => Budget(
+        id: id,
+        categoryId: categoryId,
+        limitAmount: limitAmount,
+        month: month,
+        year: year,
+      );
+
+  factory BudgetModel.fromEntity(Budget entity) => BudgetModel(
+        id: entity.id,
+        categoryId: entity.categoryId,
+        limitAmount: entity.limitAmount,
+        month: entity.month,
+        year: entity.year,
+      );
 
   BudgetModel copyWith({
     String? id,

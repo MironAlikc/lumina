@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
-import 'package:lumina/core/theme/lumina_theme.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -42,10 +42,10 @@ class MonthlyMatrixWidget extends StatelessWidget {
   final int month;
   final int year;
   final String currencySymbol;
-  final Function(String? categoryKey)? onCategoryHeaderTap;
-  final Function(int day)? onDayTap;
-  final Function(HistoryExpenseModel transaction)? onDeleteTransaction;
-  final Function(HistoryExpenseModel transaction)? onEditTransaction;
+  final void Function(String? categoryKey)? onCategoryHeaderTap;
+  final void Function(int day)? onDayTap;
+  final void Function(HistoryExpenseModel transaction)? onDeleteTransaction;
+  final void Function(HistoryExpenseModel transaction)? onEditTransaction;
 
   String _keyOf(HistoryExpenseModel r) {
     if (r.categoryId.isNotEmpty) {
@@ -73,13 +73,23 @@ class MonthlyMatrixWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final whole = NumberFormat.decimalPattern(locale)
-      ..maximumFractionDigits = 0;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     final filtered = monthRecords
-        .where((r) => r.date.month == month && r.date.year == year)
+        .where(
+          (r) =>
+              r.date.month == month &&
+              r.date.year == year &&
+              r.type != TransactionType.transfer,
+        )
         .toList();
 
     final byDayCat = <int, Map<String, double>>{};
@@ -140,14 +150,15 @@ class MonthlyMatrixWidget extends StatelessWidget {
     final rowH = landscape ? 36.0 : 44.0;
     final footerH = landscape ? 42.0 : 48.0;
 
-    String money(double v) => '${whole.format(v.abs())} $currencySymbol';
+    String money(double v) =>
+        Money.format(v.abs(), locale, symbol: currencySymbol);
 
     if (days.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
         child: Text(
           loc.noExpensesForMonth,
-          style: TextStyle(color: LuminaTheme.textColor.withValues(alpha: 0.5)),
+          style: TextStyle(color: mainText.withValues(alpha: 0.5)),
         ),
       );
     }
@@ -161,20 +172,19 @@ class MonthlyMatrixWidget extends StatelessWidget {
                 : screenW) -
             hPad * 2;
 
-        const minCatW = 92.0;
-        const minDayW = 64.0;
-        const minNetW = 108.0;
-
+        const minCatW = 108.0;
+        const dayW = 60.0;
+        var netW = 104.0;
         final catCount = cols.length;
-        const dayW = minDayW;
-        var netW = minNetW;
         final leftover = (maxW - dayW - netW).clamp(0.0, maxW).toDouble();
-        final canFit = catCount == 0 || leftover >= catCount * minCatW;
-        final catW =
-            catCount == 0 ? leftover : (canFit ? leftover / catCount : minCatW);
+        final catW = catCount == 0
+            ? leftover
+            : (leftover >= catCount * minCatW
+                ? (leftover / catCount).clamp(minCatW, 180.0).toDouble()
+                : minCatW);
 
         if (catCount == 0) {
-          netW = (maxW - dayW).clamp(minNetW, maxW).toDouble();
+          netW = (maxW - dayW).clamp(netW, maxW).toDouble();
         }
 
         Widget cell({
@@ -196,17 +206,14 @@ class MonthlyMatrixWidget extends StatelessWidget {
         }
 
         Widget label(String text, {Color? color, double size = 12}) {
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              text,
-              maxLines: 1,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color ?? LuminaColors.primary,
-                fontSize: size,
-              ),
+          return Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: color ?? LuminaColors.primary,
+              fontSize: size,
             ),
           );
         }
@@ -215,7 +222,15 @@ class MonthlyMatrixWidget extends StatelessWidget {
           return GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();
-              _showDayDetails(context, day, filtered, loc, locale, whole);
+              _showDayDetails(
+                context,
+                day,
+                filtered,
+                loc,
+                locale,
+                surfaceColor: surfaceColor,
+                mainText: mainText,
+              );
               onDayTap?.call(day);
             },
             child: cell(
@@ -228,7 +243,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
                 height: 28,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: LuminaColors.primary.withValues(alpha: 0.1),
+                  color: LuminaColors.primary.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -237,6 +252,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                     color: LuminaColors.primary,
                     fontSize: 12,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -249,15 +265,18 @@ class MonthlyMatrixWidget extends StatelessWidget {
             w: w,
             h: rowH,
             child: amount > 0
-                ? Text(
-                    money(amount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: landscape ? 12 : 13,
-                      fontWeight: FontWeight.w600,
-                      color:
-                          income ? LuminaColors.success : LuminaTheme.textColor,
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      money(amount),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: landscape ? 12 : 13,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: income ? LuminaColors.success : mainText,
+                      ),
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -279,6 +298,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: landscape ? 12 : 13,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   color: net >= 0 ? LuminaColors.success : LuminaColors.error,
                 ),
               ),
@@ -290,7 +310,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
         final footerBg = LuminaColors.primary.withValues(alpha: 0.14);
 
         final dayColumn = ColoredBox(
-          color: LuminaColors.background,
+          color: bgColor,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -335,14 +355,17 @@ class MonthlyMatrixWidget extends StatelessWidget {
                           const SizedBox(width: 4),
                         ],
                         Expanded(
+                          // Two lines so "Еда и напитки" fits instead of
+                          // being cut to "Еда и н…".
                           child: Text(
                             col.title,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: LuminaTheme.textColor,
+                              fontSize: 11.5,
+                              height: 1.15,
+                              color: mainText,
                             ),
                           ),
                         ),
@@ -360,16 +383,20 @@ class MonthlyMatrixWidget extends StatelessWidget {
                   w: catW,
                   h: footerH,
                   bg: footerBg,
-                  child: Text(
-                    (catMonth[col.id] ?? 0) > 0 ? money(catMonth[col.id]!) : '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: col.isIncome
-                          ? LuminaColors.success
-                          : LuminaTheme.textColor,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      (catMonth[col.id] ?? 0) > 0
+                          ? money(catMonth[col.id]!)
+                          : '',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: col.isIncome ? LuminaColors.success : mainText,
+                      ),
                     ),
                   ),
                 ),
@@ -402,22 +429,13 @@ class MonthlyMatrixWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             dayColumn,
-            if (canFit)
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.fill,
-                  alignment: Alignment.centerLeft,
-                  child: dataRow,
-                ),
-              )
-            else
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  child: dataRow,
-                ),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: dataRow,
               ),
+            ),
           ],
         );
 
@@ -425,7 +443,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 8),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: ColoredBox(color: LuminaColors.surface, child: table),
+            child: ColoredBox(color: surfaceColor, child: table),
           ),
         );
       },
@@ -437,9 +455,10 @@ class MonthlyMatrixWidget extends StatelessWidget {
     int day,
     List<HistoryExpenseModel> records,
     AppLocalizations loc,
-    String locale,
-    NumberFormat whole,
-  ) {
+    String locale, {
+    required Color surfaceColor,
+    required Color mainText,
+  }) {
     final dayRecords = records.where((r) => r.date.day == day).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     final map = {for (final c in categories) c.id: c};
@@ -451,7 +470,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
       barrierColor: Colors.black.withValues(alpha: 0.45),
       builder: (ctx) {
         return Dialog(
-          backgroundColor: LuminaColors.surface,
+          backgroundColor: surfaceColor,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 24,
             vertical: 24,
@@ -471,16 +490,18 @@ class MonthlyMatrixWidget extends StatelessWidget {
                       'd MMMM y',
                       locale,
                     ).format(DateTime(year, month, day)),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
+                      color: mainText,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${net >= 0 ? '+' : '−'}${whole.format(net.abs())} $currencySymbol',
+                    '${net >= 0 ? '+' : '−'}${Money.format(net.abs(), locale, symbol: currencySymbol)}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       color:
                           net >= 0 ? LuminaColors.success : LuminaColors.error,
                     ),
@@ -496,20 +517,29 @@ class MonthlyMatrixWidget extends StatelessWidget {
                         final r = dayRecords[i];
                         final cat = map[_keyOf(r)];
                         final income = r.type == TransactionType.income;
+                        final title = r.productName.trim().isNotEmpty
+                            ? r.productName.trim()
+                            : (cat?.localizedName(loc) ?? loc.otherCategory);
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             cat?.icon ?? Icons.receipt_long_rounded,
-                            color: cat?.color,
+                            color: cat?.color ?? LuminaColors.primary,
                           ),
                           title: Text(
-                            cat?.localizedName(loc) ?? loc.otherCategory,
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: mainText),
                           ),
                           trailing: Text(
-                            '${income ? '+' : '−'}${whole.format(r.price)} $currencySymbol',
+                            '${income ? '+' : '−'}${Money.format(r.price, locale, symbol: currencySymbol)}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
                               color: income
                                   ? LuminaColors.success
                                   : LuminaColors.error,

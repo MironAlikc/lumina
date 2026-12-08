@@ -8,7 +8,6 @@ import 'package:lumina/features/budgets/presentation/widgets/budget_limit_sheet.
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
-/// Общий месячный лимит: точный ввод по нажатию и прогресс текущего месяца.
 class BudgetLimitTile extends StatelessWidget {
   const BudgetLimitTile({
     super.key,
@@ -24,6 +23,7 @@ class BudgetLimitTile extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final hasLimit = limit > 0;
     final over = hasLimit && spentThisMonth > limit;
@@ -34,7 +34,7 @@ class BudgetLimitTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: LuminaColors.surface,
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
         borderRadius: LuminaDimensions.borderRadiusMedium,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -65,9 +65,11 @@ class BudgetLimitTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         loc.monthlyLimit,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: LuminaColors.textMain,
+                          color: isDark
+                              ? LuminaColors.darkTextMain
+                              : LuminaColors.textMain,
                         ),
                       ),
                     ),
@@ -86,7 +88,9 @@ class BudgetLimitTile extends StatelessWidget {
                     value: (spentThisMonth / limit).clamp(0.0, 1.0),
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(3),
-                    backgroundColor: LuminaColors.inputFill,
+                    backgroundColor: isDark
+                        ? LuminaColors.darkInputFill
+                        : LuminaColors.inputFill,
                     color: over ? LuminaColors.error : LuminaColors.primary,
                   ),
                   const SizedBox(height: 6),
@@ -99,7 +103,9 @@ class BudgetLimitTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: over
                           ? LuminaColors.error
-                          : LuminaColors.textSecondary,
+                          : (isDark
+                              ? LuminaColors.darkTextSecondary
+                              : LuminaColors.textSecondary),
                     ),
                   ),
                 ],

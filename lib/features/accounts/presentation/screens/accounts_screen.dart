@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
-import 'package:lumina/features/accounts/data/models/account_model.dart';
+import 'package:lumina/core/widgets/lumina_empty_state.dart';
+import 'package:lumina/features/accounts/domain/entities/account.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_state.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
@@ -35,13 +36,8 @@ const _accountColors = <int>[
 IconData _iconFor(String code) =>
     _accountIcons[code] ?? Icons.account_balance_wallet_rounded;
 
-String _money(double value, String locale, String symbol) {
-  final text = NumberFormat.decimalPatternDigits(
-    locale: locale,
-    decimalDigits: 2,
-  ).format(value);
-  return '$text $symbol';
-}
+String _money(double value, String locale, String symbol) =>
+    Money.format(value, locale, symbol: symbol);
 
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
@@ -58,7 +54,7 @@ class _AccountsView extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
 
-    final result = await showLuminaDialog<AccountModel>(
+    final result = await showLuminaDialog<Account>(
       context: context,
       child: const _AccountEditorDialog(),
     );
@@ -71,12 +67,12 @@ class _AccountsView extends StatelessWidget {
     }
   }
 
-  Future<void> _edit(BuildContext context, AccountModel account) async {
+  Future<void> _edit(BuildContext context, Account account) async {
     final cubit = context.read<AccountCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
 
-    final result = await showLuminaDialog<AccountModel>(
+    final result = await showLuminaDialog<Account>(
       context: context,
       child: _AccountEditorDialog(account: account),
     );
@@ -91,8 +87,8 @@ class _AccountsView extends StatelessWidget {
 
   Future<void> _quickTransfer(
     BuildContext context,
-    AccountModel sourceAccount,
-    List<AccountModel> allAccounts,
+    Account sourceAccount,
+    List<Account> allAccounts,
   ) async {
     final historyCubit = context.read<HistoryCubit>();
     final messenger = ScaffoldMessenger.of(context);
@@ -130,14 +126,14 @@ class _AccountsView extends StatelessWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, AccountModel account) async {
+  Future<void> _delete(BuildContext context, Account account) async {
     final cubit = context.read<AccountCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
 
     final confirmed = await showLuminaDialog<bool>(
       context: context,
-      child: _ConfirmDeleteDialog(name: account.name),
+      child: _ConfirmDeleteDialog(name: account.localizedName(loc)),
     );
     if (confirmed != true) return;
 
@@ -155,9 +151,11 @@ class _AccountsView extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor:
+          isDark ? LuminaColors.darkBackground : LuminaColors.background,
       appBar: AppBar(title: Text(loc.myAccounts)),
       body: BlocBuilder<AccountCubit, AccountState>(
         builder: (context, state) {
@@ -165,79 +163,100 @@ class _AccountsView extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          return ListView(
+          final accounts = state.accounts;
+
+          return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: LuminaColors.cardMint,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: LuminaColors.cardMintBorder),
-                  boxShadow: LuminaTheme.premiumShadow,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      loc.accountsTotalBalance,
-                      style: const TextStyle(
-                        color: LuminaColors.accentDeep,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
+            itemCount: accounts.isEmpty ? 2 : accounts.length + 2,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? LuminaColors.darkCardMint
+                        : LuminaColors.cardMint,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark
+                          ? LuminaColors.darkCardMintBorder
+                          : LuminaColors.cardMintBorder,
                     ),
-                    const SizedBox(height: 8),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _money(state.totalBalance, locale, symbol),
-                        style: const TextStyle(
-                          color: LuminaColors.textMain,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
+                    boxShadow: LuminaTheme.premiumShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loc.accountsTotalBalance,
+                        style: TextStyle(
+                          color: isDark
+                              ? LuminaColors.accentMuted
+                              : LuminaColors.accentDeep,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                loc.accountsSectionTitle,
-                style: const TextStyle(
-                  color: LuminaColors.textMain,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (state.accounts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 40),
-                  child: Center(
-                    child: Text(
-                      loc.noAccounts,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: LuminaColors.textSecondary,
-                        fontSize: 16,
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _money(state.totalBalance, locale, symbol),
+                          style: TextStyle(
+                            color: isDark
+                                ? LuminaColors.darkTextMain
+                                : LuminaColors.textMain,
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                );
+              }
+
+              if (index == 1) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    loc.accountsSectionTitle,
+                    style: TextStyle(
+                      color: isDark
+                          ? LuminaColors.darkTextMain
+                          : LuminaColors.textMain,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                )
-              else
-                for (final account in state.accounts)
-                  _AccountCard(
-                    account: account,
-                    amountText: _money(account.balance, locale, symbol),
-                    onEdit: () => _edit(context, account),
-                    onTransfer: state.accounts.length > 1
-                        ? () => _quickTransfer(context, account, state.accounts)
-                        : null,
-                    onDelete: () => _delete(context, account),
+                );
+              }
+
+              if (accounts.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: LuminaEmptyState(
+                    icon: Icons.account_balance_wallet_rounded,
+                    message: loc.noAccounts,
+                    actionLabel: loc.newAccount,
+                    onAction: () => _add(context),
                   ),
-            ],
+                );
+              }
+
+              final account = accounts[index - 2];
+              return _AccountCard(
+                key: ValueKey(account.id),
+                account: account,
+                amountText: _money(account.balance, locale, symbol),
+                onEdit: () => _edit(context, account),
+                onTransfer: accounts.length > 1
+                    ? () => _quickTransfer(context, account, accounts)
+                    : null,
+                onDelete: () => _delete(context, account),
+              );
+            },
           );
         },
       ),
@@ -256,6 +275,7 @@ enum _AccountAction { edit, transfer, delete }
 
 class _AccountCard extends StatelessWidget {
   const _AccountCard({
+    super.key,
     required this.account,
     required this.amountText,
     required this.onEdit,
@@ -263,7 +283,7 @@ class _AccountCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  final AccountModel account;
+  final Account account;
   final String amountText;
   final VoidCallback onEdit;
   final VoidCallback? onTransfer;
@@ -272,13 +292,17 @@ class _AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final color = Color(account.colorValue);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // A near-black account colour would vanish on the dark background.
+    final color = isDark && account.colorValue == 0xFF1C1C1E
+        ? LuminaColors.darkTextMain
+        : Color(account.colorValue);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: LuminaTheme.premiumShadow,
       ),
@@ -287,7 +311,7 @@ class _AccountCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              color: color.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(_iconFor(account.iconCode), color: color),
@@ -295,11 +319,12 @@ class _AccountCard extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              account.name,
+              account.localizedName(loc),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: LuminaColors.textMain,
+              style: TextStyle(
+                color:
+                    isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -311,15 +336,19 @@ class _AccountCard extends StatelessWidget {
             style: TextStyle(
               color: account.balance < 0
                   ? LuminaColors.error
-                  : LuminaColors.textMain,
+                  : (isDark
+                      ? LuminaColors.darkTextMain
+                      : LuminaColors.textMain),
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
           ),
           PopupMenuButton<_AccountAction>(
-            icon: const Icon(
+            icon: Icon(
               Icons.more_vert_rounded,
-              color: LuminaColors.textSecondary,
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
             ),
             onSelected: (action) => switch (action) {
               _AccountAction.edit => onEdit(),
@@ -367,8 +396,8 @@ class _QuickTransferDialog extends StatefulWidget {
     required this.accounts,
   });
 
-  final AccountModel sourceAccount;
-  final List<AccountModel> accounts;
+  final Account sourceAccount;
+  final List<Account> accounts;
 
   @override
   State<_QuickTransferDialog> createState() => _QuickTransferDialogState();
@@ -395,8 +424,8 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
   }
 
   void _submit() {
-    final raw = _amountController.text.trim().replaceAll(',', '.');
-    final amount = double.tryParse(raw);
+    final raw = _amountController.text.trim();
+    final amount = Money.parse(raw);
 
     setState(() => _amountError = amount == null || amount <= 0);
     if (amount == null || amount <= 0) return;
@@ -412,6 +441,7 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final targets =
         widget.accounts.where((a) => a.id != widget.sourceAccount.id).toList();
 
@@ -422,17 +452,16 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${loc.transfer}: ${widget.sourceAccount.name}',
-            style: const TextStyle(
+            '${loc.transfer}: ${widget.sourceAccount.localizedName(loc)}',
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
-            initialValue:
-                _targetAccountId, // Исправлено с value на initialValue
+            initialValue: _targetAccountId,
             decoration: InputDecoration(
               labelText: loc.targetAccountLabel,
             ),
@@ -440,7 +469,7 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
               for (final target in targets)
                 DropdownMenuItem(
                   value: target.id,
-                  child: Text(target.name),
+                  child: Text(target.localizedName(loc)),
                 ),
             ],
             onChanged: (val) {
@@ -483,7 +512,7 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
 class _AccountEditorDialog extends StatefulWidget {
   const _AccountEditorDialog({this.account});
 
-  final AccountModel? account;
+  final Account? account;
 
   @override
   State<_AccountEditorDialog> createState() => _AccountEditorDialogState();
@@ -507,10 +536,22 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
     _balanceController = TextEditingController(
       text: account == null || account.balance == 0
           ? ''
-          : account.balance.toString(),
+          : Money.forInput(account.balance),
     );
     _iconCode = account?.iconCode ?? 'credit_card';
     _colorValue = account?.colorValue ?? _accountColors.first;
+  }
+
+  bool _didLocalizeName = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Built-in accounts: edit the translated name, not the stored 'Cash'.
+    final account = widget.account;
+    if (_didLocalizeName || account == null) return;
+    _didLocalizeName = true;
+    _nameController.text = account.localizedName(AppLocalizations.of(context)!);
   }
 
   @override
@@ -522,8 +563,8 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
 
   void _submit() {
     final name = _nameController.text.trim();
-    final rawBalance = _balanceController.text.trim().replaceAll(',', '.');
-    final balance = rawBalance.isEmpty ? 0.0 : double.tryParse(rawBalance);
+    final rawBalance = _balanceController.text.trim();
+    final balance = rawBalance.isEmpty ? 0.0 : Money.parse(rawBalance);
 
     setState(() {
       _nameError = name.isEmpty;
@@ -533,7 +574,7 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
 
     final existing = widget.account;
     final result = existing == null
-        ? AccountModel(
+        ? Account(
             id: 'acc_${const Uuid().v4()}',
             name: name,
             balance: balance,
@@ -553,6 +594,7 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -562,10 +604,10 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
         children: [
           Text(
             _isEditing ? loc.editAccount : loc.newAccount,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 16),
@@ -595,7 +637,11 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
           const SizedBox(height: 16),
           Text(
             loc.goalsIconLabel,
-            style: const TextStyle(color: LuminaColors.textSecondary),
+            style: TextStyle(
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -611,7 +657,9 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
                     size: 22,
                     color: _iconCode == entry.key
                         ? Colors.white
-                        : LuminaColors.textSecondary,
+                        : (isDark
+                            ? LuminaColors.darkTextSecondary
+                            : LuminaColors.textSecondary),
                   ),
                 ),
             ],
@@ -619,7 +667,11 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
           const SizedBox(height: 16),
           Text(
             loc.colorLabel,
-            style: const TextStyle(color: LuminaColors.textSecondary),
+            style: TextStyle(
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -677,8 +729,11 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background =
-        fill ?? (selected ? LuminaColors.accent : LuminaColors.inputFill);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final background = fill ??
+        (selected
+            ? LuminaColors.accent
+            : (isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill));
 
     return Semantics(
       button: true,
@@ -694,7 +749,9 @@ class _Choice extends StatelessWidget {
             color: background,
             shape: BoxShape.circle,
             border: Border.all(
-              color: selected ? LuminaColors.textMain : Colors.transparent,
+              color: selected
+                  ? (isDark ? LuminaColors.darkTextMain : LuminaColors.textMain)
+                  : Colors.transparent,
               width: 2,
             ),
           ),
@@ -713,6 +770,7 @@ class _ConfirmDeleteDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -722,16 +780,20 @@ class _ConfirmDeleteDialog extends StatelessWidget {
         children: [
           Text(
             loc.deleteAccountTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             loc.deleteAccountConfirm(name),
-            style: const TextStyle(color: LuminaColors.textSecondary),
+            style: TextStyle(
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 24),
           Row(

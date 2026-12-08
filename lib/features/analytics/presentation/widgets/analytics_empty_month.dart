@@ -8,20 +8,42 @@ class AnalyticsEmptyMonth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
         children: [
-          const Text('📊', style: TextStyle(fontSize: 48)),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: LuminaColors.accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.insights_rounded,
+              size: 34,
+              color: LuminaColors.accent,
+            ),
+          ),
           const SizedBox(height: 16),
           Text(
             loc.noExpensesForMonth,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: mainText,
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            loc.analyticsEmptyHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: secondaryText),
           ),
         ],
       ),

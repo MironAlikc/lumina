@@ -7,12 +7,6 @@ import 'package:lumina/features/goals/data/models/goal_expense_model.dart';
 import 'package:lumina/features/recurring/data/models/recurring_expense_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 
-/// Единственная точка инициализации Hive.
-/// Перед вызовом нужен Hive.initFlutter().
-///
-/// Адаптеры (typeId указан в самих моделях, здесь он только проверяется):
-/// TransactionType, HistoryExpenseModel, CustomCategory, GoalExpenseModel,
-/// BudgetModel, RecurringExpenseModel, AccountModel.
 class HiveClient {
   static const historyBox = 'history_box';
   static const accountsBox = 'accounts_box';

@@ -20,6 +20,13 @@ class LuminaFormDialog extends StatelessWidget {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight =
         (size.height - padding.top - keyboard - 32).clamp(220.0, 640.0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Material(
       type: MaterialType.transparency,
@@ -27,7 +34,7 @@ class LuminaFormDialog extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(24, padding.top + 8, 24, 12 + keyboard),
           child: Material(
-            color: LuminaColors.surface,
+            color: surfaceColor,
             borderRadius: BorderRadius.circular(24),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
@@ -44,17 +51,17 @@ class LuminaFormDialog extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: LuminaColors.textMain,
+                              color: mainText,
                             ),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: LuminaColors.textSecondary,
+                            color: secondaryText,
                           ),
                           onPressed: onClose ??
                               () => Navigator.of(
@@ -79,4 +86,31 @@ class LuminaFormDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<T?> showLuminaDialog<T>({
+  required BuildContext context,
+  required Widget child,
+}) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final bgColor =
+      isDark ? LuminaColors.darkBackground : LuminaColors.background;
+
+  return showDialog<T>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Material(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
+      ),
+    ),
+  );
 }

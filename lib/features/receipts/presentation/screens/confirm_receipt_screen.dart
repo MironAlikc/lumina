@@ -4,11 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
-import 'package:lumina/features/receipts/data/services/receipt_parser.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 import 'package:lumina/features/receipts/presentation/screens/confirm_receipt_items_screen.dart';
 import 'package:lumina/features/receipts/presentation/widgets/receipt_account_picker.dart';
@@ -18,7 +18,6 @@ import 'package:lumina/features/transactions/presentation/cubits/history_cubit.d
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
 
-/// Выбирает экран подтверждения: список позиций или одна операция.
 class ConfirmReceiptScreen extends StatelessWidget {
   const ConfirmReceiptScreen({super.key, required this.receipt});
 
@@ -56,9 +55,7 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     _name = TextEditingController(text: receipt.merchant);
     final value = receipt.amount;
     _amount = TextEditingController(
-      text: value > 0
-          ? value.toStringAsFixed(value == value.roundToDouble() ? 0 : 2)
-          : '',
+      text: value > 0 ? Money.forInput(value) : '',
     );
     _date = receipt.date;
   }
@@ -70,7 +67,6 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     super.dispose();
   }
 
-  /// Выбор пользователя, затем подсказка из чека, затем первая категория.
   CustomCategory? _effectiveCategory(List<CustomCategory> expenses) {
     if (expenses.isEmpty) return null;
     final suggested = widget.receipt.lines.firstOrNull?.suggestedCategoryId;
@@ -86,7 +82,6 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     final first = DateTime(2000);
     final last = DateTime(now.year, now.month, now.day);
 
-    // initialDate вне диапазона роняет showDatePicker.
     var initial = DateUtils.dateOnly(_date);
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
@@ -98,7 +93,6 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
       lastDate: last,
     );
     if (picked == null || !mounted) return;
-    // Время из чека сохраняем: меняется только день.
     setState(
       () => _date = DateTime(
         picked.year,
@@ -117,7 +111,7 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     final navigator = Navigator.of(context);
     final cubit = context.read<HistoryCubit>();
 
-    final amount = ReceiptParser.parseAmount(_amount.text) ?? 0;
+    final amount = Money.parse(_amount.text) ?? 0;
     if (amount <= 0 || category == null) {
       HapticFeedback.heavyImpact();
       messenger.showSnackBar(
@@ -153,12 +147,22 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     }
   }
 
-  InputDecoration _decoration(String label, {String? suffix}) {
+  InputDecoration _decoration(
+    String label,
+    bool isDark, {
+    String? suffix,
+  }) {
+    final fill = isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final border = isDark ? LuminaColors.darkBorder : LuminaColors.border;
     return InputDecoration(
       labelText: label,
       suffixText: suffix,
       filled: true,
-      fillColor: LuminaColors.surface,
+      fillColor: fill,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: border),
+      ),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     );
   }
@@ -170,6 +174,15 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     final symbol = context.watch<CurrencyCubit>().state.symbol;
     final catState = context.watch<CategoriesCubit>().state;
     final accounts = context.watch<AccountCubit>().state.accounts;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final expenses = catState is CategoriesLoaded
         ? [
@@ -181,20 +194,17 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
     final accountId = ReceiptAccountPicker.resolve(accounts, _accountId);
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: LuminaColors.background,
+        backgroundColor: bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
           loc.scanReceiptTitle,
-          style: const TextStyle(
-            color: LuminaColors.textMain,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: mainText, fontWeight: FontWeight.bold),
         ),
-        iconTheme: const IconThemeData(color: LuminaColors.textMain),
+        iconTheme: IconThemeData(color: mainText),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -203,50 +213,47 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
             controller: _name,
             maxLength: 80,
             textCapitalization: TextCapitalization.sentences,
-            decoration: _decoration(loc.merchantHint).copyWith(counterText: ''),
+            decoration:
+                _decoration(loc.merchantHint, isDark).copyWith(counterText: ''),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
             ],
-            decoration: _decoration(loc.amountLabel, suffix: symbol),
+            decoration: _decoration(loc.amountLabel, isDark, suffix: symbol),
           ),
+          if (accounts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ReceiptAccountPicker(
+              accounts: accounts,
+              value: accountId,
+              onChanged: (id) => setState(() => _accountId = id),
+            ),
+          ],
           const SizedBox(height: 12),
-          ReceiptAccountPicker(
-            accounts: accounts,
-            value: accountId,
-            onChanged: (id) => setState(() => _accountId = id),
-          ),
-          if (accounts.isNotEmpty) const SizedBox(height: 12),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            tileColor: LuminaColors.surface,
+            tileColor: surfaceColor,
             leading: const Icon(
               Icons.calendar_today_rounded,
               color: LuminaColors.primary,
             ),
             title: Text(
               DateFormat('d MMMM y', locale).format(_date),
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: LuminaColors.textMain,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: mainText),
             ),
             onTap: _pickDate,
           ),
           const SizedBox(height: 16),
           Text(
             loc.chooseCategory,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: LuminaColors.textSecondary,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w600, color: secondaryText),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -265,9 +272,7 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
                   showCheckmark: false,
                   selectedColor: LuminaColors.primary,
                   labelStyle: TextStyle(
-                    color: cat.id == category?.id
-                        ? Colors.white
-                        : LuminaColors.textMain,
+                    color: cat.id == category?.id ? Colors.white : mainText,
                   ),
                   onSelected: (_) => setState(() => _categoryId = cat.id),
                 ),

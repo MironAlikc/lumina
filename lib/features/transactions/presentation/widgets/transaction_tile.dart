@@ -7,6 +7,7 @@ import 'package:lumina/core/services/supabase_sync_service.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
+import 'package:lumina/core/widgets/lumina_snack_bar.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
@@ -30,8 +31,6 @@ class TransactionTile extends StatelessWidget {
   final VoidCallback? onDelete;
   final bool enableDismissible;
 
-  /// Устаревшие записи хранят в productName локализованное имя категории.
-  /// Удалить после разовой миграции данных.
   static String _localizeLegacyName(String raw, AppLocalizations loc) {
     return switch (raw.trim().toLowerCase()) {
       'food' || 'food & drinks' => loc.catFood,
@@ -61,9 +60,9 @@ class TransactionTile extends StatelessWidget {
     return '$sign${formatAmount(record.price, locale)} $currencySymbol';
   }
 
-  Color get _amountColor => switch (record.type) {
+  Color _amountColor(Color mainText) => switch (record.type) {
         TransactionType.income => LuminaColors.success,
-        TransactionType.expense => LuminaColors.textMain,
+        TransactionType.expense => mainText,
         TransactionType.transfer => LuminaColors.accentDeep,
       };
 
@@ -105,24 +104,26 @@ class TransactionTile extends StatelessWidget {
     }
     final backup = record.toEntity();
     cubit.removeRecord(record.id);
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(loc.transactionDeleted),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: loc.undo,
-            onPressed: () => cubit.addRecord(backup),
-          ),
-        ),
-      );
+    LuminaSnackBar.show(
+      messenger,
+      icon: Icons.delete_outline_rounded,
+      message: loc.transactionDeleted,
+      actionLabel: loc.undo,
+      onAction: () => cubit.addRecord(backup),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final categoryLabel = category?.localizedName(loc);
     final displayName = _displayName(loc, categoryLabel);
@@ -151,10 +152,18 @@ class TransactionTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        boxShadow: LuminaTheme.premiumShadow,
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.24),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : LuminaTheme.premiumShadow,
       ),
       child: Material(
-        color: Colors.white,
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -165,6 +174,8 @@ class TransactionTile extends StatelessWidget {
               displayName: displayName,
               categoryLabel: categoryLabel ?? loc.exportNoCategory,
               amountText: amountText,
+              mainText: mainText,
+              secondaryText: secondaryText,
             );
           },
           onLongPress: () => _edit(context),
@@ -190,10 +201,10 @@ class TransactionTile extends StatelessWidget {
                         displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: LuminaTheme.textColor,
+                          color: mainText,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -201,9 +212,9 @@ class TransactionTile extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: LuminaTheme.subTitleColor,
+                          color: secondaryText,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -219,7 +230,7 @@ class TransactionTile extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
-                        color: _amountColor,
+                        color: _amountColor(mainText),
                       ),
                     ),
                     if (showSyncState) ...[
@@ -239,10 +250,10 @@ class TransactionTile extends StatelessWidget {
                 if (onEdit != null)
                   IconButton(
                     tooltip: loc.change,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.edit_outlined,
                       size: 18,
-                      color: LuminaColors.textSecondary,
+                      color: secondaryText,
                     ),
                     onPressed: onEdit,
                   ),
@@ -272,7 +283,11 @@ class TransactionTile extends StatelessWidget {
     if (!enableDismissible) return accessible;
 
     return Dismissible(
-      key: ValueKey(record.id),
+      key: ValueKey(
+        record.id.isNotEmpty
+            ? record.id
+            : '${record.date.millisecondsSinceEpoch}_${record.price}',
+      ),
       direction: DismissDirection.endToStart,
       background: Container(
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -304,12 +319,18 @@ class TransactionTile extends StatelessWidget {
     required String displayName,
     required String categoryLabel,
     required String amountText,
+    required Color mainText,
+    required Color secondaryText,
   }) {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final messenger = ScaffoldMessenger.of(context);
     final cubit = context.read<HistoryCubit>();
-    final dateText = DateFormat.yMMMd(locale).add_Hm().format(record.date);
+    final hasTime = record.date.hour != 0 || record.date.minute != 0;
+    final dateText = hasTime
+        ? DateFormat.yMMMd(locale).add_Hm().format(record.date)
+        : DateFormat.yMMMd(locale).format(record.date);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final typeText = switch (record.type) {
       TransactionType.income => loc.incomeType,
       TransactionType.expense => loc.expense,
@@ -329,19 +350,16 @@ class TransactionTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     loc.transactionDetails,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: LuminaColors.textMain,
+                      color: mainText,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: loc.cancel,
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: LuminaColors.textSecondary,
-                  ),
+                  icon: Icon(Icons.close_rounded, color: secondaryText),
                   onPressed: () =>
                       Navigator.of(context, rootNavigator: true).pop(),
                 ),
@@ -351,11 +369,36 @@ class TransactionTile extends StatelessWidget {
               padding: const EdgeInsets.only(right: 12),
               child: Column(
                 children: [
-                  _DetailRow(label: loc.nameLabel, value: displayName),
-                  _DetailRow(label: loc.categoryLabel, value: categoryLabel),
-                  _DetailRow(label: loc.categoryType, value: typeText),
-                  _DetailRow(label: loc.amountLabel, value: amountText),
-                  _DetailRow(label: loc.dateLabel, value: dateText),
+                  _DetailRow(
+                    label: loc.nameLabel,
+                    value: displayName,
+                    mainText: mainText,
+                    secondaryText: secondaryText,
+                  ),
+                  _DetailRow(
+                    label: loc.categoryLabel,
+                    value: categoryLabel,
+                    mainText: mainText,
+                    secondaryText: secondaryText,
+                  ),
+                  _DetailRow(
+                    label: loc.categoryType,
+                    value: typeText,
+                    mainText: mainText,
+                    secondaryText: secondaryText,
+                  ),
+                  _DetailRow(
+                    label: loc.amountLabel,
+                    value: amountText,
+                    mainText: mainText,
+                    secondaryText: secondaryText,
+                  ),
+                  _DetailRow(
+                    label: loc.dateLabel,
+                    value: dateText,
+                    mainText: mainText,
+                    secondaryText: secondaryText,
+                  ),
                   const SizedBox(height: 20),
                   Row(
                     children: [
@@ -366,7 +409,9 @@ class TransactionTile extends StatelessWidget {
                             icon: const Icon(Icons.edit_outlined),
                             label: Text(loc.change),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: LuminaColors.accentDeep,
+                              foregroundColor: isDark
+                                  ? LuminaColors.darkAccent
+                                  : LuminaColors.accentDeep,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -386,7 +431,10 @@ class TransactionTile extends StatelessWidget {
                             icon: const Icon(Icons.delete_outline_rounded),
                             label: Text(loc.delete),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: LuminaColors.errorSoft,
+                              elevation: 0,
+                              backgroundColor: isDark
+                                  ? LuminaColors.error.withValues(alpha: 0.16)
+                                  : LuminaColors.errorSoft,
                               foregroundColor: LuminaColors.error,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -417,10 +465,17 @@ class TransactionTile extends StatelessWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    required this.mainText,
+    required this.secondaryText,
+  });
 
   final String label;
   final String value;
+  final Color mainText;
+  final Color secondaryText;
 
   @override
   Widget build(BuildContext context) {
@@ -431,19 +486,16 @@ class _DetailRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: LuminaColors.textSecondary,
-              fontSize: 14,
-            ),
+            style: TextStyle(color: secondaryText, fontSize: 14),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: LuminaColors.textMain,
+                color: mainText,
                 fontSize: 14,
               ),
             ),

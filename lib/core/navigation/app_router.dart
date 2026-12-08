@@ -4,9 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:lumina/core/widgets/error_view.dart';
 import 'package:lumina/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:lumina/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:lumina/features/bank_sync/presentation/monobank_screen.dart';
 import 'package:lumina/features/budgets/presentation/screens/budgets_screen.dart';
 import 'package:lumina/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:lumina/features/goals/presentation/screens/goals_screen.dart';
+import 'package:lumina/features/onboarding/data/onboarding_store.dart';
+import 'package:lumina/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:lumina/features/pro/presentation/paywall_screen.dart';
+import 'package:lumina/features/pro/presentation/pro_gate.dart';
 import 'package:lumina/features/recurring/presentation/screens/recurring_screen.dart';
 import 'package:lumina/features/settings/presentation/screens/settings_screen.dart';
 import 'package:lumina/features/shell/presentation/screens/main_shell_screen.dart';
@@ -19,18 +24,28 @@ final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/dashboard',
   debugLogDiagnostics: kDebugMode,
+  // First run: everything leads to onboarding until it is completed.
+  redirect: (context, state) {
+    final onOnboarding = state.matchedLocation == '/onboarding';
+    if (!OnboardingStore.isCompleted) {
+      return onOnboarding ? null : '/onboarding';
+    }
+    return onOnboarding ? '/dashboard' : null;
+  },
   errorBuilder: (context, state) => Scaffold(
     body: ErrorView(
-      // Технический текст ошибки пользователю не нужен.
       message: kDebugMode ? state.error?.toString() : null,
       onRetry: () => context.go('/dashboard'),
     ),
   ),
   routes: [
     GoRoute(path: '/', redirect: (_, __) => '/dashboard'),
-
-    // Вкладки: состояние каждой сохраняется при переключении
-    // (скролл, фильтры), а экраны не пересоздаются.
+    GoRoute(
+      name: 'onboarding',
+      path: '/onboarding',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const OnboardingScreen(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => MainShellScreen(shell: shell),
       branches: [
@@ -55,6 +70,15 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
+              name: 'history',
+              path: '/history',
+              builder: (context, state) => const HistoryScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
               name: 'settings',
               path: '/settings',
               builder: (context, state) => const SettingsScreen(),
@@ -63,19 +87,11 @@ final GoRouter appRouter = GoRouter(
         ),
       ],
     ),
-
-    // Экраны поверх вкладок: без нижней панели.
     GoRoute(
       name: 'goals',
       path: '/goals',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const GoalsScreen(),
-    ),
-    GoRoute(
-      name: 'history',
-      path: '/history',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
       name: 'recurring',
@@ -88,6 +104,20 @@ final GoRouter appRouter = GoRouter(
       path: '/accounts',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AccountsScreen(),
+    ),
+    GoRoute(
+      name: 'pro',
+      path: '/pro',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => PaywallScreen(
+        highlight: state.extra is ProFeature ? state.extra as ProFeature : null,
+      ),
+    ),
+    GoRoute(
+      name: 'monobank',
+      path: '/monobank',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const MonobankScreen(),
     ),
     GoRoute(
       name: 'budgets',

@@ -1,9 +1,6 @@
-/// Подсказывает категорию по названию позиции. Это эвристика: пользователь
-/// всегда может изменить выбор. Если уверенности нет, возвращает null.
 class ReceiptCategorizer {
   ReceiptCategorizer._();
 
-  /// Основы слов, совпадение идёт с начала слова.
   static const _rules = <String, List<String>>{
     'cat_food': [
       'хліб',
@@ -120,7 +117,6 @@ class ReceiptCategorizer {
     var bestScore = 0;
     for (final entry in _compiled.entries) {
       final score = entry.value.where((re) => re.hasMatch(text)).length;
-      // При равенстве побеждает категория, объявленная раньше.
       if (score > bestScore) {
         bestScore = score;
         best = entry.key;

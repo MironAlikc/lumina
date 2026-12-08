@@ -10,15 +10,16 @@ class MonthSelectorWidget extends StatelessWidget {
     required this.selectedMonth,
     required this.selectedYear,
     required this.onMonthChanged,
+    this.margin = const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
   });
 
   final int selectedMonth;
   final int selectedYear;
   final void Function(int month, int year) onMonthChanged;
+  final EdgeInsetsGeometry margin;
 
   void _shift(int delta) {
     HapticFeedback.selectionClick();
-    // DateTime сам переносит через границу года.
     final target = DateTime(selectedYear, selectedMonth + delta);
     onMonthChanged(target.month, target.year);
   }
@@ -29,25 +30,29 @@ class MonthSelectorWidget extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final label =
         DateLabels.monthYear(locale, DateTime(selectedYear, selectedMonth));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardColor = isDark ? LuminaColors.darkSurface : LuminaColors.cardMint;
+    final borderColor =
+        isDark ? LuminaColors.darkBorder : LuminaColors.cardMintBorder;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: LuminaColors.cardMint,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: LuminaColors.cardMintBorder.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: borderColor.withValues(alpha: 0.65)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
             tooltip: loc.previousMonth,
-            icon: const Icon(
+            icon: Icon(
               Icons.chevron_left_rounded,
-              color: LuminaColors.textMain,
+              color: mainText,
               size: 22,
             ),
             onPressed: () => _shift(-1),
@@ -67,8 +72,8 @@ class MonthSelectorWidget extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: LuminaColors.textMain,
+                    style: TextStyle(
+                      color: mainText,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -79,9 +84,9 @@ class MonthSelectorWidget extends StatelessWidget {
           ),
           IconButton(
             tooltip: loc.nextMonth,
-            icon: const Icon(
+            icon: Icon(
               Icons.chevron_right_rounded,
-              color: LuminaColors.textMain,
+              color: mainText,
               size: 22,
             ),
             onPressed: () => _shift(1),

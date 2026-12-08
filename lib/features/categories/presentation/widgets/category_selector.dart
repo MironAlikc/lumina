@@ -15,14 +15,16 @@ class CategorySelector extends StatefulWidget {
     required this.selectedCategory,
     required this.onSelected,
     this.autoSelect = true,
+    this.recentCategoryIds = const [],
   });
 
   final CustomCategory? selectedCategory;
   final ValueChanged<CustomCategory> onSelected;
-
-  /// Выбирать первую категорию автоматически. При редактировании нужно
-  /// выключить, иначе выбор затрёт редактируемую категорию.
   final bool autoSelect;
+
+  /// Category ids ordered from most recently used. These go first, so the
+  /// usual choice is one tap away (and is auto-selected for new records).
+  final List<String> recentCategoryIds;
 
   @override
   State<CategorySelector> createState() => _CategorySelectorState();
@@ -44,8 +46,6 @@ class _CategorySelectorState extends State<CategorySelector> {
   @override
   void didUpdateWidget(CategorySelector oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Категорию могли выбрать снаружи (например, загрузилась при
-    // редактировании): вкладка должна соответствовать её типу.
     final selected = widget.selectedCategory;
     if (selected != null &&
         selected != oldWidget.selectedCategory &&
@@ -56,10 +56,29 @@ class _CategorySelectorState extends State<CategorySelector> {
 
   List<CustomCategory> _forType(CategoriesState state, String type) {
     if (state is! CategoriesLoaded) return const [];
-    return [
+    final list = [
       for (final c in state.categories)
         if (c.type == type) c,
     ];
+    final recent = widget.recentCategoryIds;
+    if (recent.isEmpty || list.length < 2) return list;
+
+    final rank = <String, int>{
+      for (var i = recent.length - 1; i >= 0; i--) recent[i]: i,
+    };
+    final original = <String, int>{
+      for (var i = 0; i < list.length; i++) list[i].id: i,
+    };
+    // Used categories by recency, then the rest in their usual order.
+    list.sort((a, b) {
+      final ra = rank[a.id];
+      final rb = rank[b.id];
+      if (ra != null && rb != null) return ra.compareTo(rb);
+      if (ra != null) return -1;
+      if (rb != null) return 1;
+      return original[a.id]!.compareTo(original[b.id]!);
+    });
+    return list;
   }
 
   void _autoSelect(CategoriesState state) {
@@ -109,7 +128,12 @@ class _CategorySelectorState extends State<CategorySelector> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    // Переводы имеют смысл только при двух и более счетах.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+
     final accountCount = context.select(
       (AccountCubit c) => c.state.accounts.length,
     );
@@ -131,17 +155,20 @@ class _CategorySelectorState extends State<CategorySelector> {
                 _TypeTab(
                   title: loc.expense,
                   selected: _type == CustomCategory.typeExpense,
+                  secondaryText: secondaryText,
                   onTap: () => _selectType(CustomCategory.typeExpense),
                 ),
                 _TypeTab(
                   title: loc.incomeType,
                   selected: _type == CustomCategory.typeIncome,
+                  secondaryText: secondaryText,
                   onTap: () => _selectType(CustomCategory.typeIncome),
                 ),
                 if (showTransfer)
                   _TypeTab(
                     title: loc.transfer,
                     selected: _type == CustomCategory.typeTransfer,
+                    secondaryText: secondaryText,
                     onTap: () => _selectType(CustomCategory.typeTransfer),
                   ),
               ],
@@ -151,7 +178,6 @@ class _CategorySelectorState extends State<CategorySelector> {
           SizedBox(
             height: 82,
             child: BlocBuilder<CategoriesCubit, CategoriesState>(
-              // Error приходит на один кадр перед Loaded: не перерисовываем.
               buildWhen: (_, next) => next is! CategoriesError,
               builder: (context, state) {
                 if (state is CategoriesLoading) {
@@ -169,13 +195,20 @@ class _CategorySelectorState extends State<CategorySelector> {
                   itemCount: categories.length + (canCreate ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == categories.length) {
-                      return _AddCategoryButton(onTap: _openCreateCategory);
+                      return _AddCategoryButton(
+                        surfaceColor: surfaceColor,
+                        secondaryText: secondaryText,
+                        onTap: _openCreateCategory,
+                      );
                     }
                     final category = categories[index];
                     return _CategoryItem(
                       category: category,
                       label: category.localizedName(loc),
                       selected: widget.selectedCategory?.id == category.id,
+                      surfaceColor: surfaceColor,
+                      secondaryText: secondaryText,
+                      isDark: isDark,
                       onTap: () {
                         HapticFeedback.lightImpact();
                         widget.onSelected(category);
@@ -196,11 +229,13 @@ class _TypeTab extends StatelessWidget {
   const _TypeTab({
     required this.title,
     required this.selected,
+    required this.secondaryText,
     required this.onTap,
   });
 
   final String title;
   final bool selected;
+  final Color secondaryText;
   final VoidCallback onTap;
 
   @override
@@ -223,7 +258,7 @@ class _TypeTab extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    color: selected ? Colors.white : LuminaColors.textSecondary,
+                    color: selected ? Colors.white : secondaryText,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),
@@ -242,12 +277,18 @@ class _CategoryItem extends StatelessWidget {
     required this.category,
     required this.label,
     required this.selected,
+    required this.surfaceColor,
+    required this.secondaryText,
+    required this.isDark,
     required this.onTap,
   });
 
   final CustomCategory category;
   final String label;
   final bool selected;
+  final Color surfaceColor;
+  final Color secondaryText;
+  final bool isDark;
   final VoidCallback onTap;
 
   @override
@@ -265,19 +306,18 @@ class _CategoryItem extends StatelessWidget {
           width: 88,
           margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
           decoration: BoxDecoration(
-            color: selected ? color : LuminaColors.surface,
+            color: selected ? color : surfaceColor,
             borderRadius: radius,
             boxShadow: [
               BoxShadow(
                 color: selected
                     ? color.withValues(alpha: 0.35)
-                    : Colors.black.withValues(alpha: 0.03),
+                    : Colors.black.withValues(alpha: isDark ? 0.24 : 0.03),
                 blurRadius: selected ? 12 : 6,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          // Прозрачный Material поверх декорации: рябь видна.
           child: Material(
             type: MaterialType.transparency,
             borderRadius: radius,
@@ -304,9 +344,7 @@ class _CategoryItem extends StatelessWidget {
                         fontSize: 10.5,
                         height: 1.15,
                         fontWeight: FontWeight.w600,
-                        color: selected
-                            ? Colors.white
-                            : LuminaColors.textSecondary,
+                        color: selected ? Colors.white : secondaryText,
                       ),
                     ),
                   ],
@@ -321,8 +359,14 @@ class _CategoryItem extends StatelessWidget {
 }
 
 class _AddCategoryButton extends StatelessWidget {
-  const _AddCategoryButton({required this.onTap});
+  const _AddCategoryButton({
+    required this.surfaceColor,
+    required this.secondaryText,
+    required this.onTap,
+  });
 
+  final Color surfaceColor;
+  final Color secondaryText;
   final VoidCallback onTap;
 
   @override
@@ -337,10 +381,10 @@ class _AddCategoryButton extends StatelessWidget {
         width: 88,
         margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
         decoration: BoxDecoration(
-          color: LuminaColors.surface.withValues(alpha: 0.6),
+          color: surfaceColor.withValues(alpha: 0.75),
           borderRadius: radius,
           border: Border.all(
-            color: LuminaColors.textSecondary.withValues(alpha: 0.2),
+            color: secondaryText.withValues(alpha: 0.25),
           ),
         ),
         child: Material(
@@ -352,17 +396,17 @@ class _AddCategoryButton extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.add_rounded,
                   size: 22,
-                  color: LuminaColors.textSecondary,
+                  color: secondaryText,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   loc.create,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: LuminaColors.textSecondary,
+                    color: secondaryText,
                   ),
                 ),
               ],

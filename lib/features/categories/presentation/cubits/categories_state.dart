@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 
 abstract class CategoriesState extends Equatable {
   const CategoriesState();
@@ -13,12 +14,15 @@ class CategoriesLoading extends CategoriesState {
 }
 
 class CategoriesLoaded extends CategoriesState {
-  const CategoriesLoaded(this.categories);
+  const CategoriesLoaded(this.items);
 
-  final List<CustomCategory> categories;
+  final List<CategoryEntity> items;
+
+  List<CustomCategory> get categories =>
+      items.map(CustomCategory.fromEntity).toList(growable: false);
 
   @override
-  List<Object?> get props => [categories];
+  List<Object?> get props => [items];
 }
 
 class CategoriesError extends CategoriesState {

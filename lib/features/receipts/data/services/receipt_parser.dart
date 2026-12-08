@@ -4,16 +4,11 @@ import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 class ReceiptParser {
   const ReceiptParser();
 
-  // ---------------------------------------------------------------- regexes
-
-  /// Цена в конце строки с необязательной налоговой литерой (А, Б, В, Г).
   static final _priceRe = RegExp(
     r'(\d{1,3}(?:[ \u00a0]\d{3})+[.,]\d{2}|\d+[.,]\d{2})\s*[АБВГA-D]?\s*$',
     caseSensitive: false,
   );
   static final _anyPriceRe = RegExp(r'\d+[.,]\d{2}');
-
-  /// Строка количества: «2 x 15.00», «0.350 кг x 80.00».
   static final _qtyRe = RegExp(
     r'^\s*(\d+(?:[.,]\d+)?)\s*(?:шт|кг|г|л|уп)?\.?\s*[xх×*]\s*\d+[.,]\d{2}',
     caseSensitive: false,
@@ -22,7 +17,6 @@ class ReceiptParser {
     r'\s*\d+(?:[.,]\d+)?\s*(?:шт|кг|г|л|уп)?\.?\s*[xх×*]\s*\d+[.,]\d{2}\s*[=\-]?\s*$',
     caseSensitive: false,
   );
-
   static final _itemStartRe = RegExp(r'^(\d{1,3})\s+(.+)$');
   static final _barcodeRe = RegExp(
     r'(?:штрих\s*код|barcode)\s*[:\s]*(\d{8,14})',
@@ -55,7 +49,6 @@ class ReceiptParser {
     caseSensitive: false,
   );
 
-  /// Служебные строки: позициями не считаются.
   static const _skipNeedles = [
     'штрих код',
     'знижка',
@@ -77,7 +70,6 @@ class ReceiptParser {
     'безготівкова',
   ];
 
-  /// Строки с цифрами, которые не являются товарами (для позиций без номера).
   static const _stopNeedles = [
     'сума',
     'сумма',
@@ -103,8 +95,6 @@ class ReceiptParser {
     'пн ',
   ];
 
-  // ----------------------------------------------------------------- public
-
   static ScannedReceipt parse(
     String raw, {
     ScannedReceiptSource source = ScannedReceiptSource.ocr,
@@ -125,8 +115,6 @@ class ReceiptParser {
     );
   }
 
-  /// Разбирает сумму в разных форматах: «1234.5», «1 234,50», «1.234,50».
-  /// Возвращает null для нечисловой строки.
   static double? parseAmount(String raw) {
     var s = raw.replaceAll(RegExp(r'[\s\u00a0]'), '');
     if (s.isEmpty) return null;
@@ -135,7 +123,6 @@ class ReceiptParser {
     final lastDot = s.lastIndexOf('.');
 
     if (lastComma >= 0 && lastDot >= 0) {
-      // Десятичный разделитель - тот, что стоит правее.
       s = lastComma > lastDot
           ? s.replaceAll('.', '').replaceAll(',', '.')
           : s.replaceAll(',', '');
@@ -146,7 +133,7 @@ class ReceiptParser {
           ? s.replaceAll(',', '.')
           : s.replaceAll(',', '');
     } else if (lastDot >= 0 && s.indexOf('.') != lastDot) {
-      s = s.replaceAll('.', ''); // «1.234.567»
+      s = s.replaceAll('.', '');
     }
 
     final value = double.tryParse(s);
@@ -154,7 +141,6 @@ class ReceiptParser {
     return (value * 100).round() / 100;
   }
 
-  /// Собирает дату, отвергая невозможные значения (35.13.2024, год 2090).
   static DateTime? buildDate(
     int year,
     int month,
@@ -174,8 +160,6 @@ class ReceiptParser {
     return result;
   }
 
-  // ---------------------------------------------------------------- helpers
-
   static String _findMerchant(List<String> lines) {
     for (final line in lines.take(8)) {
       if (!_merchantRe.hasMatch(line)) continue;
@@ -186,34 +170,42 @@ class ReceiptParser {
   }
 
   static DateTime? _findDate(List<String> lines) {
-    // Дата обычно в нижней части чека.
     for (final line in lines.reversed) {
       final iso = _isoRe.firstMatch(line);
       if (iso != null) {
-        final date = buildDate(
-          int.parse(iso.group(1)!),
-          int.parse(iso.group(2)!),
-          int.parse(iso.group(3)!),
-          int.tryParse(iso.group(4) ?? '') ?? 0,
-          int.tryParse(iso.group(5) ?? '') ?? 0,
-          int.tryParse(iso.group(6) ?? '') ?? 0,
-        );
-        if (date != null) return date;
+        final y = int.tryParse(iso.group(1) ?? '');
+        final m = int.tryParse(iso.group(2) ?? '');
+        final d = int.tryParse(iso.group(3) ?? '');
+        if (y != null && m != null && d != null) {
+          final date = buildDate(
+            y,
+            m,
+            d,
+            int.tryParse(iso.group(4) ?? '') ?? 0,
+            int.tryParse(iso.group(5) ?? '') ?? 0,
+            int.tryParse(iso.group(6) ?? '') ?? 0,
+          );
+          if (date != null) return date;
+        }
       }
 
       final dmy = _dmyRe.firstMatch(line);
       if (dmy != null) {
-        var year = int.parse(dmy.group(3)!);
-        if (year < 100) year += 2000;
-        final date = buildDate(
-          year,
-          int.parse(dmy.group(2)!),
-          int.parse(dmy.group(1)!),
-          int.tryParse(dmy.group(4) ?? '') ?? 0,
-          int.tryParse(dmy.group(5) ?? '') ?? 0,
-          int.tryParse(dmy.group(6) ?? '') ?? 0,
-        );
-        if (date != null) return date;
+        var year = int.tryParse(dmy.group(3) ?? '');
+        final m = int.tryParse(dmy.group(2) ?? '');
+        final d = int.tryParse(dmy.group(1) ?? '');
+        if (year != null && m != null && d != null) {
+          if (year < 100) year += 2000;
+          final date = buildDate(
+            year,
+            m,
+            d,
+            int.tryParse(dmy.group(4) ?? '') ?? 0,
+            int.tryParse(dmy.group(5) ?? '') ?? 0,
+            int.tryParse(dmy.group(6) ?? '') ?? 0,
+          );
+          if (date != null) return date;
+        }
       }
     }
     return null;
@@ -287,7 +279,6 @@ class ReceiptParser {
         continue;
       }
 
-      // Дальше начинается итог и оплата: позиций больше нет.
       if (_isTotalLine(lower)) {
         if (items.isNotEmpty) break;
         continue;
@@ -310,7 +301,6 @@ class ReceiptParser {
         continue;
       }
 
-      // Строка количества относится к предыдущему названию.
       final qty = _qtyRe.firstMatch(line);
       if (qty != null && pendingName != null) {
         final prices = _anyPriceRe.allMatches(line).toList();
@@ -357,7 +347,6 @@ class ReceiptParser {
         continue;
       }
 
-      // Позиция без номера: «Хліб білий  25.00 А».
       if (priceMatch != null && !_stopNeedles.any(lower.contains)) {
         final name = line.substring(0, priceMatch.start);
         if (_hasLetters(name)) {

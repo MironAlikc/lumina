@@ -22,18 +22,24 @@ class SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Material под ListTile: иначе рябь рисуется под цветом контейнера.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: LuminaColors.surface,
+        color: surfaceColor,
         borderRadius: LuminaDimensions.borderRadiusMedium,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.1),
+              color: iconColor.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor, size: 20),
@@ -42,25 +48,25 @@ class SettingsTile extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w500,
-              color: LuminaColors.textMain,
+              color: mainText,
             ),
           ),
           subtitle: subtitle == null
               ? null
               : Text(
                   subtitle!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: LuminaColors.textSecondary,
+                    color: secondaryText,
                   ),
                 ),
           trailing: trailing ??
-              const Icon(
+              Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 16,
-                color: LuminaColors.textSecondary,
+                color: secondaryText,
               ),
           onTap: onTap,
         ),

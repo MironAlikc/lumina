@@ -41,8 +41,6 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     _run(records, categories, loc, DateTime(date.year, date.month));
   }
 
-  /// Расчёт синхронный, поэтому промежуточное состояние загрузки не
-  /// эмитируется: оно только мерцало бы при свайпе по месяцам.
   void _run(
     List<HistoryExpenseModel> records,
     List<CustomCategory> categories,
@@ -67,13 +65,16 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
               name: display.name,
               amount: item.amount,
               colorHex: display.colorHex,
+              previousAmount: item.previousAmount,
             );
           }(),
       ];
+      _ensureDistinctColors(slices);
 
       final insight = slices.isEmpty
           ? ''
-          : loc.insightTopSpend(
+          : _insight(slices, report.totalSpent, loc) ??
+              loc.insightTopSpend(
               slices.first.name,
               slices.first.percentOf(report.totalSpent).toStringAsFixed(0),
             );
@@ -86,6 +87,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
           insightMessage: insight,
           totalSpent: report.totalSpent,
           previousMonthTotal: report.previousMonthTotal,
+          averagePerDay: report.averagePerDay,
           slices: slices,
           dailyPoints: [
             for (final d in report.daily)
@@ -97,6 +99,85 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     } catch (e, st) {
       debugPrint('Analytics calculation failed: $e\n$st');
       emit(state.copyWith(isLoading: false, errorMessage: e.toString()));
+    }
+  }
+
+  /// Changes smaller than this are noise, not news.
+  static const _minChangePercent = 15.0;
+
+  /// The most useful thing to say about the month: the biggest noticeable
+  /// increase, otherwise the biggest saving; null falls back to "top spend".
+  /// A change only counts if it moves at least 5% of the month's spending.
+  static String? _insight(
+    List<AnalyticsSlice> slices,
+    double total,
+    AppLocalizations loc,
+  ) {
+    final minMove = total * 0.05;
+    AnalyticsSlice? grew;
+    AnalyticsSlice? dropped;
+    for (final s in slices) {
+      final change = s.changePercent;
+      if (change == null) continue;
+      final delta = s.amount - s.previousAmount;
+      if (change >= _minChangePercent && delta >= minMove) {
+        if (grew == null || delta > grew.amount - grew.previousAmount) {
+          grew = s;
+        }
+      } else if (change <= -_minChangePercent && -delta >= minMove) {
+        if (dropped == null ||
+            -delta > dropped.previousAmount - dropped.amount) {
+          dropped = s;
+        }
+      }
+    }
+    if (grew != null) {
+      return loc.insightCategoryGrew(
+        grew.name,
+        grew.changePercent!.round().toString(),
+      );
+    }
+    if (dropped != null) {
+      return loc.insightCategoryDropped(
+        dropped.name,
+        dropped.changePercent!.abs().round().toString(),
+      );
+    }
+    return null;
+  }
+
+  /// Запасная палитра для категорий с одинаковым цветом, чтобы сегменты
+  /// диаграммы и легенда не сливались.
+  static const List<int> _fallbackColors = [
+    0xFF6366F1, // indigo
+    0xFF0EA5E9, // sky
+    0xFF8B5CF6, // violet
+    0xFF14B8A6, // teal
+    0xFFEAB308, // yellow
+    0xFF84CC16, // lime
+    0xFFF43F5E, // rose
+    0xFF06B6D4, // cyan
+    0xFFA855F7, // purple
+    0xFF22C55E, // green
+  ];
+
+  static void _ensureDistinctColors(List<AnalyticsSlice> slices) {
+    final used = <int>{};
+    for (var i = 0; i < slices.length; i++) {
+      final s = slices[i];
+      if (used.add(s.colorHex)) continue;
+      final replacement = _fallbackColors.firstWhere(
+        (c) => !used.contains(c),
+        orElse: () => s.colorHex,
+      );
+      used.add(replacement);
+      slices[i] = AnalyticsSlice(
+        categoryId: s.categoryId,
+        name: s.name,
+        amount: s.amount,
+        colorHex: replacement,
+        previousAmount: s.previousAmount,
+      );
     }
   }
 }

@@ -9,19 +9,38 @@ class MainShellScreen extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
+  AppTab _tabAt(int index) {
+    if (index < 0 || index >= AppTab.values.length) {
+      return AppTab.values.first;
+    }
+    return AppTab.values[index];
+  }
+
+  void _handleTabSelected(AppTab tab, int currentIndex) {
+    final targetIndex = tab.index.clamp(0, AppTab.values.length - 1);
+    shell.goBranch(
+      targetIndex,
+      initialLocation: targetIndex == currentIndex,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = shell.currentIndex;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final bottomInset = MediaQuery.paddingOf(context).bottom + 14;
 
-    // «Назад» на других вкладках возвращает на дашборд, а не закрывает приложение.
     return PopScope(
       canPop: index == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) shell.goBranch(0);
+        if (!didPop) {
+          shell.goBranch(0);
+        }
       },
       child: Scaffold(
-        backgroundColor: LuminaColors.background,
-        // Панель не должна «прыгать» над клавиатурой.
+        backgroundColor: bgColor,
         resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
@@ -29,7 +48,7 @@ class MainShellScreen extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              bottom: MediaQuery.paddingOf(context).bottom + 14,
+              bottom: bottomInset,
               child: Align(
                 heightFactor: 1,
                 child: Padding(
@@ -37,12 +56,8 @@ class MainShellScreen extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: LuminaNavBarWidget(
-                      activeTab: AppTab.values[index],
-                      onTabSelected: (tab) => shell.goBranch(
-                        tab.index,
-                        // Повторное нажатие возвращает вкладку к её корню.
-                        initialLocation: tab.index == index,
-                      ),
+                      activeTab: _tabAt(index),
+                      onTabSelected: (tab) => _handleTabSelected(tab, index),
                       onAddPressed: () => context.push('/add-transaction'),
                     ),
                   ),

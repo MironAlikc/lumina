@@ -9,7 +9,6 @@ import 'package:lumina/l10n/app_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// В выбранном месяце нет операций.
 class ExportEmptyException implements Exception {
   const ExportEmptyException();
 }
@@ -17,8 +16,9 @@ class ExportEmptyException implements Exception {
 class ExportService {
   ExportService._();
 
-  /// Экспорт месяца в CSV (UTF-8 с BOM, разделитель «;», открывается в Excel).
-  static Future<void> exportMonthToCSV(
+  /// Returns true when the user actually shared or saved the file
+  /// (false if the share sheet was dismissed).
+  static Future<bool> exportMonthToCSV(
     List<HistoryExpense> records,
     List<CustomCategory> categories,
     int month,
@@ -33,7 +33,6 @@ class ExportService {
     if (monthRecords.isEmpty) throw const ExportEmptyException();
 
     final byId = {for (final c in categories) c.id: c};
-    // Сумма в формате локали (12,50 для uk/ru), иначе Excel читает дату.
     final amountFormat = NumberFormat('0.00', loc.localeName);
     final dateFormat = DateFormat('yyyy-MM-dd HH:mm');
 
@@ -80,15 +79,14 @@ class ExportService {
       ...utf8.encode(buffer.toString()),
     ]);
 
-    await Share.shareXFiles(
+    final result = await Share.shareXFiles(
       [XFile(path, mimeType: 'text/csv')],
-      text: loc.exportShareText('$month', '$year'),
+      subject: loc.exportShareText('$month', '$year'),
       sharePositionOrigin: sharePositionOrigin,
     );
+    return result.status != ShareResultStatus.dismissed;
   }
 
-  /// Экранирование: кавычки удваиваются, переводы строк убираются, а значения,
-  /// начинающиеся с `= + - @`, нейтрализуются (защита от CSV-инъекции формул).
   static String _cell(String value) {
     var s = value.replaceAll(RegExp(r'[\r\n]+'), ' ');
     if (s.isNotEmpty && '=+-@\t'.contains(s[0])) s = "'$s";

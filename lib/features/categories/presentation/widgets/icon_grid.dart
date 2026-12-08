@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/l10n/app_localizations.dart';
 
 class IconGrid extends StatelessWidget {
+  const IconGrid({
+    super.key,
+    required this.selectedIcon,
+    required this.activeColor,
+    required this.onChanged,
+  });
+
   final String selectedIcon;
   final int activeColor;
   final ValueChanged<String> onChanged;
@@ -21,24 +29,27 @@ class IconGrid extends StatelessWidget {
     'gifts': Icons.card_giftcard_rounded,
   };
 
-  const IconGrid({
-    super.key,
-    required this.selectedIcon,
-    required this.activeColor,
-    required this.onChanged,
-  });
-
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    final unselectedBg =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+
+    final entries = _iconsMap.entries.toList(growable: false);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'ИКОНКА КАТЕГОРИИ',
+        Text(
+          loc.goalsIconLabel.toUpperCase(),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: LuminaColors.textSecondary,
+            color: secondaryText,
             letterSpacing: 0.5,
           ),
         ),
@@ -46,23 +57,27 @@ class IconGrid extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _iconsMap.length,
+          itemCount: entries.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 5,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
           ),
           itemBuilder: (context, index) {
-            final String key = _iconsMap.keys.elementAt(index);
-            final bool isSelected = selectedIcon == key;
+            final entry = entries[index];
+            final isSelected = selectedIcon == entry.key;
 
             return _IconItem(
-              iconData: _iconsMap[key]!,
+              iconData: entry.value,
               isSelected: isSelected,
               activeColor: Color(activeColor),
+              unselectedBg: unselectedBg,
+              borderColor: borderColor,
+              unselectedIconColor: secondaryText,
+              isDark: isDark,
               onTap: () {
                 HapticFeedback.lightImpact();
-                onChanged(key);
+                onChanged(entry.key);
               },
             );
           },
@@ -73,17 +88,25 @@ class IconGrid extends StatelessWidget {
 }
 
 class _IconItem extends StatelessWidget {
-  final IconData iconData;
-  final bool isSelected;
-  final Color activeColor;
-  final VoidCallback onTap;
-
   const _IconItem({
     required this.iconData,
     required this.isSelected,
     required this.activeColor,
+    required this.unselectedBg,
+    required this.borderColor,
+    required this.unselectedIconColor,
+    required this.isDark,
     required this.onTap,
   });
+
+  final IconData iconData;
+  final bool isSelected;
+  final Color activeColor;
+  final Color unselectedBg;
+  final Color borderColor;
+  final Color unselectedIconColor;
+  final bool isDark;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -92,22 +115,22 @@ class _IconItem extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor : LuminaColors.surface,
+          color: isSelected ? activeColor : unselectedBg,
           shape: BoxShape.circle,
           border: Border.all(
-            color: isSelected ? Colors.transparent : LuminaColors.border,
+            color: isSelected ? Colors.transparent : borderColor,
             width: 1.5,
           ),
           boxShadow: [
             if (isSelected)
               BoxShadow(
-                color: activeColor.withValues(alpha: 0.3),
+                color: activeColor.withValues(alpha: 0.35),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               )
             else
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
@@ -115,7 +138,7 @@ class _IconItem extends StatelessWidget {
         ),
         child: Icon(
           iconData,
-          color: isSelected ? Colors.white : LuminaColors.textSecondary,
+          color: isSelected ? Colors.white : unselectedIconColor,
           size: 22,
         ),
       ),

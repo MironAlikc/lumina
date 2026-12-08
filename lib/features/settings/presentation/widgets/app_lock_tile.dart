@@ -3,12 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:lumina/core/services/biometric_service.dart';
 import 'package:lumina/core/services/security_storage_service.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_palette.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
-/// Переключатель блокировки приложения. Включить и выключить блокировку
-/// можно только после успешной проверки: иначе её можно было бы выключить
-/// чужими руками или включить на устройстве, где войти невозможно.
 class AppLockTile extends StatefulWidget {
   const AppLockTile({super.key});
 
@@ -45,38 +43,39 @@ class _AppLockTileState extends State<AppLockTile> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final palette = context.palette;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: LuminaColors.surface,
+        color: palette.surface,
         borderRadius: LuminaDimensions.borderRadiusMedium,
         clipBehavior: Clip.antiAlias,
         child: SwitchListTile(
           secondary: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: LuminaColors.cardMint,
+              color: palette.cardMint,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.fingerprint_rounded,
-              color: LuminaColors.accentDeep,
+              color: palette.onMint,
               size: 20,
             ),
           ),
           title: Text(
             loc.appLock,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: LuminaColors.textMain,
+              color: palette.textMain,
               fontSize: 15,
             ),
           ),
           subtitle: Text(
             loc.appLockSubtitle,
-            style: const TextStyle(
-              color: LuminaColors.textSecondary,
+            style: TextStyle(
+              color: palette.textSecondary,
               fontSize: 12,
             ),
           ),

@@ -23,15 +23,15 @@ class LanguageSettingsTile extends StatelessWidget {
     final currentName = _options
         .firstWhere((o) => o.code == current, orElse: () => _options.first)
         .nativeName;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SettingsTile(
       icon: Icons.language_rounded,
       iconColor: const Color(0xFF8B5CF6),
       title: loc.interfaceLanguage,
-      trailing: Text(
-        currentName,
-        style: const TextStyle(color: LuminaColors.textSecondary),
-      ),
+      trailing: Text(currentName, style: TextStyle(color: secondaryText)),
       onTap: () {
         HapticFeedback.lightImpact();
         _openDialog(context, current);
@@ -42,6 +42,8 @@ class LanguageSettingsTile extends StatelessWidget {
   void _openDialog(BuildContext context, String current) {
     final cubit = context.read<LanguageCubit>();
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     showLuminaDialog<void>(
       context: context,
@@ -56,10 +58,10 @@ class LanguageSettingsTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   loc.selectLanguage,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                   ),
                 ),
               ),
@@ -71,7 +73,7 @@ class LanguageSettingsTile extends StatelessWidget {
                   ),
                   selected: option.code == current,
                   selectedTileColor:
-                      LuminaColors.primary.withValues(alpha: 0.08),
+                      LuminaColors.primary.withValues(alpha: 0.12),
                   title: Text(
                     option.nativeName,
                     style: TextStyle(
@@ -80,12 +82,14 @@ class LanguageSettingsTile extends StatelessWidget {
                           : FontWeight.w500,
                       color: option.code == current
                           ? LuminaColors.primary
-                          : LuminaColors.textMain,
+                          : mainText,
                     ),
                   ),
                   trailing: option.code == current
-                      ? const Icon(Icons.check_rounded,
-                          color: LuminaColors.primary)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: LuminaColors.primary,
+                        )
                       : null,
                   onTap: () {
                     HapticFeedback.selectionClick();

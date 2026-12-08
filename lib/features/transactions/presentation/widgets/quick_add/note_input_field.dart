@@ -15,6 +15,12 @@ class NoteInputField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -23,7 +29,7 @@ class NoteInputField extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -37,16 +43,16 @@ class NoteInputField extends StatelessWidget {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           cursorColor: LuminaColors.accent,
-          style: const TextStyle(fontSize: 16, color: LuminaColors.textMain),
+          style: TextStyle(fontSize: 16, color: mainText),
           decoration: InputDecoration(
             hintText: loc.addNote,
             hintStyle: TextStyle(
-              color: LuminaColors.textSecondary.withValues(alpha: 0.7),
+              color: secondaryText.withValues(alpha: 0.75),
               fontSize: 15,
             ),
             counterText: '',
             filled: true,
-            fillColor: LuminaColors.surface,
+            fillColor: surfaceColor,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 20,
               vertical: 16,

@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:lumina/features/accounts/domain/entities/account.dart';
 
 part 'account_model.g.dart';
 
@@ -14,11 +15,10 @@ class AccountModel extends HiveObject {
   final double balance;
 
   @HiveField(3)
-  final String
-      iconCode; // Строковое представление иконки (например, 'credit_card')
+  final String iconCode;
 
   @HiveField(4)
-  final int colorValue; // Цвет счета в HEX
+  final int colorValue;
 
   @HiveField(5)
   final bool isSynced;
@@ -31,6 +31,24 @@ class AccountModel extends HiveObject {
     required this.colorValue,
     this.isSynced = false,
   });
+
+  Account toEntity() => Account(
+        id: id,
+        name: name,
+        balance: balance,
+        iconCode: iconCode,
+        colorValue: colorValue,
+        isSynced: isSynced,
+      );
+
+  factory AccountModel.fromEntity(Account entity) => AccountModel(
+        id: entity.id,
+        name: entity.name,
+        balance: entity.balance,
+        iconCode: entity.iconCode,
+        colorValue: entity.colorValue,
+        isSynced: entity.isSynced,
+      );
 
   AccountModel copyWith({
     String? id,

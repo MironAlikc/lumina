@@ -6,6 +6,7 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/widgets/error_view.dart';
 import 'package:lumina/core/widgets/lumina_loading_widget.dart';
+import 'package:lumina/core/widgets/month_selector_widget.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_cubit.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
 import 'package:lumina/features/analytics/presentation/widgets/analytics_widgets.dart';
@@ -37,8 +38,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Названия категорий и инсайт считаются с учётом языка: при его смене
-    // данные нужно пересчитать.
     final locale = Localizations.localeOf(context);
     final changed = _locale != null && _locale != locale;
     _locale = locale;
@@ -47,24 +46,24 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
-  List<HistoryExpenseModel> _records() => context
-      .read<HistoryCubit>()
-      .state
-      .allRecords
-      .map(HistoryExpenseModel.fromEntity)
-      .toList();
+  List<HistoryExpenseModel> _records() {
+    final records = context.read<HistoryCubit>().state.allRecords;
+    return [
+      for (final r in records) HistoryExpenseModel.fromEntity(r),
+    ];
+  }
 
   List<CustomCategory> _categories() {
     final state = context.read<CategoriesCubit>().state;
     return state is CategoriesLoaded ? state.categories : const [];
   }
 
-  /// Только пересчёт. Загрузка данных - ответственность HistoryCubit:
-  /// вызов loadRecords() отсюда вместе с listener'ом на allRecords создавал
-  /// бесконечный цикл для пользователей без операций.
+  /// The month is shared app-wide: HistoryCubit owns it, analytics follows.
   void _refreshAnalytics() {
     if (!mounted) return;
-    context.read<AnalyticsCubit>().calculateAnalytics(
+    final history = context.read<HistoryCubit>().state;
+    context.read<AnalyticsCubit>().changeDate(
+          DateTime(history.selectedYear, history.selectedMonth),
           _records(),
           _categories(),
           AppLocalizations.of(context)!,
@@ -73,34 +72,24 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   void _changeMonth(int monthsOffset) {
     if (!mounted) return;
-    final cubit = context.read<AnalyticsCubit>();
-    final current = cubit.state.selectedDate;
-
-    cubit.changeDate(
-      DateTime(current.year, current.month + monthsOffset),
-      _records(),
-      _categories(),
-      AppLocalizations.of(context)!,
+    final history = context.read<HistoryCubit>();
+    final target = DateTime(
+      history.state.selectedYear,
+      history.state.selectedMonth + monthsOffset,
     );
+    history.changeMonth(target.month, target.year);
   }
 
-  Future<void> _openCategoryHistory(AnalyticsSlice slice) async {
-    final date = context.read<AnalyticsCubit>().state.selectedDate;
+  void _openCategoryHistory(AnalyticsSlice slice) {
     final history = context.read<HistoryCubit>();
 
     history
-      ..changeMonth(date.month, date.year)
       ..changeFilter(HistoryFilterType.expense)
       ..changeCategoryFilter(
         slice.categoryId == 'unknown' ? null : slice.categoryId,
       );
 
-    await context.push('/history');
-
-    // Возвращаемся: сбрасываем фильтры, чтобы они не «залипали» в истории.
-    history
-      ..changeCategoryFilter(null)
-      ..changeFilter(HistoryFilterType.all);
+    context.go('/history');
   }
 
   void _showCategoryPreview(AnalyticsSlice slice) {
@@ -142,9 +131,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return MultiBlocListener(
       listeners: [
         BlocListener<HistoryCubit, HistoryState>(
-          // HistoryExpense - Equatable, поэтому сравнение по значению
-          // срабатывает только при реальном изменении данных.
           listenWhen: (prev, curr) =>
+              prev.selectedMonth != curr.selectedMonth ||
+              prev.selectedYear != curr.selectedYear ||
               !listEquals(prev.allRecords, curr.allRecords),
           listener: (_, __) => _refreshAnalytics(),
         ),
@@ -154,7 +143,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         ),
       ],
       child: Scaffold(
-        backgroundColor: LuminaColors.background,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? LuminaColors.darkBackground
+            : LuminaColors.background,
         body: SafeArea(
           bottom: false,
           child: BlocBuilder<AnalyticsCubit, AnalyticsState>(
@@ -183,10 +174,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        AnalyticsMonthSelector(
-                          selectedDate: state.selectedDate,
-                          onPrev: () => _changeMonth(-1),
-                          onNext: () => _changeMonth(1),
+                        MonthSelectorWidget(
+                          selectedMonth: state.selectedDate.month,
+                          selectedYear: state.selectedDate.year,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          onMonthChanged: (month, year) => context
+                              .read<HistoryCubit>()
+                              .changeMonth(month, year),
                         ),
                         const SizedBox(height: 16),
                         if (state.slices.isNotEmpty) ...[
@@ -199,6 +193,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 .toggleChartMode(isLine),
                           ),
                           const SizedBox(height: 16),
+                        ],
+                        if (state.slices.isNotEmpty) ...[
+                          AnalyticsSummaryRow(
+                            state: state,
+                            currencySymbol: currencySymbol,
+                          ),
+                          const SizedBox(height: 12),
                         ],
                         if (state.insightMessage.trim().isNotEmpty) ...[
                           AnalyticsInsightCard(message: state.insightMessage),

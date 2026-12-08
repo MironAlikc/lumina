@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
-import 'package:lumina/features/budgets/data/models/budget_model.dart';
-import 'package:lumina/features/budgets/data/services/services/budget_service.dart';
+import 'package:lumina/core/widgets/lumina_empty_state.dart';
+import 'package:lumina/features/budgets/domain/entities/budget.dart';
+import 'package:lumina/features/budgets/presentation/cubits/budgets_cubit.dart';
+import 'package:lumina/features/budgets/presentation/cubits/budgets_state.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
@@ -21,28 +23,22 @@ const _warningColor = Color(0xFFF59E0B);
 
 typedef _BudgetInput = ({String categoryId, double limit});
 
-class BudgetsScreen extends StatefulWidget {
+class BudgetsScreen extends StatelessWidget {
   const BudgetsScreen({super.key});
 
   @override
-  State<BudgetsScreen> createState() => _BudgetsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<BudgetsCubit>(
+      create: (_) => sl<BudgetsCubit>(),
+      child: const _BudgetsView(),
+    );
+  }
 }
 
-class _BudgetsScreenState extends State<BudgetsScreen> {
-  late DateTime _period;
+class _BudgetsView extends StatelessWidget {
+  const _BudgetsView();
 
-  /// Удалённые лимиты скрываются сразу: запись в Hive асинхронна, а
-  /// Dismissible требует убрать элемент из дерева в том же кадре.
-  final _hidden = <String>{};
-
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _period = DateTime(now.year, now.month);
-  }
-
-  List<CustomCategory> _expenseCategories() {
+  List<CustomCategory> _expenseCategories(BuildContext context) {
     final state = context.read<CategoriesCubit>().state;
     if (state is! CategoriesLoaded) return const [];
     return [
@@ -51,19 +47,16 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     ];
   }
 
-  void _shift(int delta) {
-    HapticFeedback.selectionClick();
-    setState(() => _period = DateTime(_period.year, _period.month + delta));
-  }
-
-  Future<void> _openEditor({
-    BudgetModel? budget,
+  Future<void> _openEditor(
+    BuildContext context, {
+    Budget? budget,
     required Set<String> takenIds,
   }) async {
     HapticFeedback.lightImpact();
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final categories = _expenseCategories();
+    final cubit = context.read<BudgetsCubit>();
+    final categories = _expenseCategories(context);
 
     if (categories.isEmpty) {
       messenger.showSnackBar(SnackBar(content: Text(loc.noExpenseCategories)));
@@ -81,28 +74,28 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     if (result == null) return;
 
     try {
-      await BudgetService.setBudget(
+      await cubit.setBudget(
         categoryId: result.categoryId,
         limitAmount: result.limit,
-        month: _period.month,
-        year: _period.year,
       );
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
     }
   }
 
-  void _delete(BudgetModel budget) {
+  Future<void> _delete(BuildContext context, Budget budget) async {
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<BudgetsCubit>();
     final backup = budget.copyWith();
 
     HapticFeedback.mediumImpact();
-    setState(() => _hidden.add(backup.id));
-
-    BudgetService.delete(backup.id).catchError((_) {
-      if (mounted) setState(() => _hidden.remove(backup.id));
-    });
+    try {
+      await cubit.deleteBudgetWithUndo(backup);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
+      return;
+    }
 
     messenger
       ..clearSnackBars()
@@ -112,22 +105,26 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
           action: SnackBarAction(
             label: loc.undo,
             onPressed: () async {
-              await BudgetService.restore(backup);
-              if (mounted) setState(() => _hidden.remove(backup.id));
+              try {
+                await cubit.restoreBudget(backup);
+              } catch (_) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(loc.saveFailed)),
+                );
+              }
             },
           ),
         ),
       );
   }
 
-  Future<void> _copyPrevious() async {
+  Future<void> _copyPrevious(BuildContext context) async {
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<BudgetsCubit>();
+
     try {
-      final count = await BudgetService.copyFromPreviousMonth(
-        month: _period.month,
-        year: _period.year,
-      );
+      final count = await cubit.copyFromPreviousMonth();
       messenger.showSnackBar(
         SnackBar(
           content: Text(count > 0 ? loc.limitsCopied : loc.nothingToCopy),
@@ -145,163 +142,155 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final symbol = context.watch<CurrencyCubit>().state.symbol;
     final records = context.watch<HistoryCubit>().state.allRecords;
     final catState = context.watch<CategoriesCubit>().state;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final categories = <String, CustomCategory>{
       if (catState is CategoriesLoaded)
         for (final c in catState.categories) c.id: c,
     };
 
-    // Только расходы выбранного месяца. Переводы и доходы не считаются.
-    final spent = <String, double>{};
-    for (final r in records) {
-      if (!r.isExpense) continue;
-      if (r.date.year != _period.year || r.date.month != _period.month) {
-        continue;
-      }
-      spent[r.category] = (spent[r.category] ?? 0) + r.price;
-    }
+    return BlocBuilder<BudgetsCubit, BudgetsState>(
+      builder: (context, state) {
+        final period = state.period;
+        final spent = <String, double>{};
+        for (final r in records) {
+          if (!r.isExpense) continue;
+          if (r.date.year != period.year || r.date.month != period.month) {
+            continue;
+          }
+          spent[r.category] = (spent[r.category] ?? 0) + r.price;
+        }
 
-    final rawLabel = DateFormat('LLLL y', locale).format(_period);
-    final periodLabel = rawLabel.isEmpty
-        ? rawLabel
-        : '${rawLabel[0].toUpperCase()}${rawLabel.substring(1)}';
+        final rawLabel = DateFormat('LLLL y', locale).format(period);
+        final periodLabel = rawLabel.isEmpty
+            ? rawLabel
+            : '${rawLabel[0].toUpperCase()}${rawLabel.substring(1)}';
 
-    return Scaffold(
-      backgroundColor: LuminaColors.background,
-      appBar: AppBar(
-        title: Text(loc.monthlyBudgets),
-        actions: [
-          IconButton(
-            tooltip: loc.copyFromPreviousMonth,
-            icon: const Icon(Icons.content_copy_rounded, size: 20),
-            onPressed: _copyPrevious,
-          ),
-        ],
-      ),
-      body: ValueListenableBuilder<Box<BudgetModel>>(
-        valueListenable:
-            Hive.box<BudgetModel>(BudgetService.boxName).listenable(),
-        builder: (context, box, _) {
-          final budgets = [
-            for (final b in box.values)
-              if (b.month == _period.month &&
-                  b.year == _period.year &&
-                  !_hidden.contains(b.id))
-                b,
-          ]..sort((a, b) {
-              double ratio(BudgetModel x) => x.limitAmount <= 0
-                  ? 0
-                  : (spent[x.categoryId] ?? 0) / x.limitAmount;
-              return ratio(b).compareTo(ratio(a));
-            });
+        final budgets = state.visibleBudgets.toList()
+          ..sort((a, b) {
+            double ratio(Budget x) => x.limitAmount <= 0
+                ? 0
+                : (spent[x.categoryId] ?? 0) / x.limitAmount;
+            return ratio(b).compareTo(ratio(a));
+          });
 
-          final takenIds = {for (final b in budgets) b.categoryId};
-          final totalLimit =
-              budgets.fold<double>(0, (s, b) => s + b.limitAmount);
-          final totalSpent = budgets.fold<double>(
-            0,
-            (s, b) => s + (spent[b.categoryId] ?? 0),
-          );
+        final takenIds = state.takenCategoryIds;
+        final totalLimit = budgets.fold<double>(0, (s, b) => s + b.limitAmount);
+        final totalSpent = budgets.fold<double>(
+          0,
+          (s, b) => s + (spent[b.categoryId] ?? 0),
+        );
 
-          return ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-            children: [
-              _PeriodBar(
-                label: periodLabel,
-                onPrev: () => _shift(-1),
-                onNext: () => _shift(1),
+        return Scaffold(
+          backgroundColor:
+              isDark ? LuminaColors.darkBackground : LuminaColors.background,
+          appBar: AppBar(
+            title: Text(loc.monthlyBudgets),
+            actions: [
+              IconButton(
+                tooltip: loc.copyFromPreviousMonth,
+                icon: const Icon(Icons.content_copy_rounded, size: 20),
+                onPressed: () => _copyPrevious(context),
               ),
-              const SizedBox(height: 16),
-              if (budgets.isNotEmpty) ...[
-                _SummaryCard(
-                  text: loc.budgetsSummary(
-                    Money.format(totalSpent, locale, symbol: symbol),
-                    Money.format(totalLimit, locale, symbol: symbol),
-                  ),
-                  progress: totalLimit <= 0 ? 0 : (totalSpent / totalLimit),
-                ),
-                const SizedBox(height: 20),
-              ],
-              Text(
-                loc.establishedLimits,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: LuminaColors.textMain,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (budgets.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Column(
-                    children: [
-                      Text(
-                        loc.noLimitsThisMonth,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: LuminaColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextButton.icon(
-                        onPressed: _copyPrevious,
-                        icon: const Icon(Icons.content_copy_rounded, size: 18),
-                        label: Text(loc.copyFromPreviousMonth),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                for (final budget in budgets)
-                  Dismissible(
-                    key: ValueKey(budget.id),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      decoration: BoxDecoration(
-                        color: LuminaColors.errorSoft,
-                        borderRadius: LuminaDimensions.borderRadiusMedium,
-                      ),
-                      child: const Icon(
-                        Icons.delete_outline_rounded,
-                        color: LuminaColors.error,
-                      ),
-                    ),
-                    onDismissed: (_) => _delete(budget),
-                    child: _BudgetCard(
-                      budget: budget,
-                      category: categories[budget.categoryId],
-                      spent: spent[budget.categoryId] ?? 0,
-                      symbol: symbol,
-                      locale: locale,
-                      onTap: () =>
-                          _openEditor(budget: budget, takenIds: takenIds),
-                    ),
-                  ),
             ],
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: LuminaColors.primary,
-        foregroundColor: Colors.white,
-        onPressed: () {
-          final taken = {
-            for (final b in Hive.box<BudgetModel>(BudgetService.boxName).values)
-              if (b.month == _period.month && b.year == _period.year)
-                b.categoryId,
-          };
-          _openEditor(takenIds: taken);
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          loc.addLimit,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+          ),
+          body: state.isLoading && state.budgets.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                  children: [
+                    _PeriodBar(
+                      label: periodLabel,
+                      isDark: isDark,
+                      onPrev: () {
+                        HapticFeedback.selectionClick();
+                        context.read<BudgetsCubit>().shiftMonth(-1);
+                      },
+                      onNext: () {
+                        HapticFeedback.selectionClick();
+                        context.read<BudgetsCubit>().shiftMonth(1);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    if (budgets.isNotEmpty) ...[
+                      _SummaryCard(
+                        text: loc.budgetsSummary(
+                          Money.format(totalSpent, locale, symbol: symbol),
+                          Money.format(totalLimit, locale, symbol: symbol),
+                        ),
+                        progress:
+                            totalLimit <= 0 ? 0 : (totalSpent / totalLimit),
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    Text(
+                      loc.establishedLimits,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? LuminaColors.darkTextMain
+                            : LuminaColors.textMain,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (budgets.isEmpty)
+                      LuminaEmptyState(
+                        icon: Icons.pie_chart_outline_rounded,
+                        message: loc.noLimitsThisMonth,
+                        secondaryLabel: loc.copyFromPreviousMonth,
+                        secondaryIcon: Icons.content_copy_rounded,
+                        onSecondary: () => _copyPrevious(context),
+                      )
+                    else
+                      for (final budget in budgets)
+                        Dismissible(
+                          key: ValueKey(budget.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            decoration: BoxDecoration(
+                              color: LuminaColors.errorSoft,
+                              borderRadius: LuminaDimensions.borderRadiusMedium,
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: LuminaColors.error,
+                            ),
+                          ),
+                          onDismissed: (_) => _delete(context, budget),
+                          child: _BudgetCard(
+                            budget: budget,
+                            category: categories[budget.categoryId],
+                            spent: spent[budget.categoryId] ?? 0,
+                            symbol: symbol,
+                            locale: locale,
+                            isDark: isDark,
+                            onTap: () => _openEditor(
+                              context,
+                              budget: budget,
+                              takenIds: takenIds,
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: LuminaColors.primary,
+            foregroundColor: Colors.white,
+            onPressed: () => _openEditor(context, takenIds: takenIds),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(
+              loc.addLimit,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -309,11 +298,13 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 class _PeriodBar extends StatelessWidget {
   const _PeriodBar({
     required this.label,
+    required this.isDark,
     required this.onPrev,
     required this.onNext,
   });
 
   final String label;
+  final bool isDark;
   final VoidCallback onPrev;
   final VoidCallback onNext;
 
@@ -322,7 +313,7 @@ class _PeriodBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
         borderRadius: LuminaDimensions.borderRadiusLarge,
         boxShadow: LuminaTheme.subtleShadow,
       ),
@@ -336,10 +327,11 @@ class _PeriodBar extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: LuminaColors.textMain,
+                color:
+                    isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
               ),
             ),
           ),
@@ -354,10 +346,15 @@ class _PeriodBar extends StatelessWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.text, required this.progress});
+  const _SummaryCard({
+    required this.text,
+    required this.progress,
+    required this.isDark,
+  });
 
   final String text;
   final double progress;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -365,18 +362,23 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LuminaColors.cardMint,
+        color: isDark ? LuminaColors.darkCardMint : LuminaColors.cardMint,
         borderRadius: LuminaDimensions.borderRadiusMedium,
-        border: Border.all(color: LuminaColors.cardMintBorder),
+        border: Border.all(
+          color: isDark
+              ? LuminaColors.darkCardMintBorder
+              : LuminaColors.cardMintBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: LuminaColors.accentDeep,
+              color:
+                  isDark ? LuminaColors.accentMuted : LuminaColors.accentDeep,
             ),
           ),
           const SizedBox(height: 10),
@@ -384,7 +386,9 @@ class _SummaryCard extends StatelessWidget {
             value: progress.clamp(0.0, 1.0),
             minHeight: 6,
             borderRadius: BorderRadius.circular(3),
-            backgroundColor: Colors.white.withValues(alpha: 0.7),
+            backgroundColor: isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.white.withValues(alpha: 0.7),
             color: over ? LuminaColors.error : LuminaColors.primary,
           ),
         ],
@@ -400,14 +404,16 @@ class _BudgetCard extends StatelessWidget {
     required this.spent,
     required this.symbol,
     required this.locale,
+    required this.isDark,
     required this.onTap,
   });
 
-  final BudgetModel budget;
+  final Budget budget;
   final CustomCategory? category;
   final double spent;
   final String symbol;
   final String locale;
+  final bool isDark;
   final VoidCallback onTap;
 
   @override
@@ -426,10 +432,15 @@ class _BudgetCard extends StatelessWidget {
         ? loc.budgetOver(Money.format(diff, locale, symbol: symbol))
         : loc.budgetRemaining(Money.format(diff, locale, symbol: symbol));
 
+    final mainTextColor =
+        isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryTextColor =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
-        color: LuminaColors.surface,
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
         borderRadius: LuminaDimensions.borderRadiusMedium,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -450,10 +461,10 @@ class _BudgetCard extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
-                          color: LuminaColors.textMain,
+                          color: mainTextColor,
                         ),
                       ),
                     ),
@@ -463,8 +474,7 @@ class _BudgetCard extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
-                        color:
-                            over ? LuminaColors.error : LuminaColors.textMain,
+                        color: over ? LuminaColors.error : mainTextColor,
                       ),
                     ),
                   ],
@@ -472,7 +482,9 @@ class _BudgetCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 LinearProgressIndicator(
                   value: ratio.clamp(0.0, 1.0),
-                  backgroundColor: LuminaColors.inputFill,
+                  backgroundColor: isDark
+                      ? LuminaColors.darkInputFill
+                      : LuminaColors.inputFill,
                   color: color,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
@@ -483,8 +495,7 @@ class _BudgetCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color:
-                        over ? LuminaColors.error : LuminaColors.textSecondary,
+                    color: over ? LuminaColors.error : secondaryTextColor,
                   ),
                 ),
               ],
@@ -505,7 +516,7 @@ class _BudgetEditor extends StatefulWidget {
 
   final List<CustomCategory> categories;
   final Set<String> takenIds;
-  final BudgetModel? budget;
+  final Budget? budget;
 
   @override
   State<_BudgetEditor> createState() => _BudgetEditorState();
@@ -552,6 +563,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final shown = _editing
         ? widget.categories.where((c) => c.id == _selectedId).toList()
         : widget.categories;
@@ -564,10 +576,10 @@ class _BudgetEditorState extends State<_BudgetEditor> {
         children: [
           Text(
             loc.setCategoryLimit,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 16),
@@ -579,9 +591,20 @@ class _BudgetEditorState extends State<_BudgetEditor> {
                 ChoiceChip(
                   selected: _selectedId == cat.id,
                   label: Text(cat.localizedName(loc)),
-                  avatar: Icon(cat.icon, size: 16, color: cat.color),
+                  avatar: Icon(
+                    cat.icon,
+                    size: 16,
+                    color: _selectedId == cat.id ? Colors.white : cat.color,
+                  ),
                   showCheckmark: false,
-                  selectedColor: LuminaColors.cardMint,
+                  selectedColor: LuminaColors.primary,
+                  labelStyle: TextStyle(
+                    color: _selectedId == cat.id
+                        ? Colors.white
+                        : (isDark
+                            ? LuminaColors.darkTextMain
+                            : LuminaColors.textMain),
+                  ),
                   onSelected: _editing
                       ? null
                       : (_) {
@@ -607,7 +630,8 @@ class _BudgetEditorState extends State<_BudgetEditor> {
               labelText: loc.monthlyLimit,
               errorText: _error ? loc.amountRequired : null,
               filled: true,
-              fillColor: LuminaColors.inputFill,
+              fillColor:
+                  isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill,
             ),
           ),
           const SizedBox(height: 24),
@@ -623,7 +647,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: _submit,
-                  child: Text(loc.saveLimit),
+                  child: Text(loc.save),
                 ),
               ),
             ],

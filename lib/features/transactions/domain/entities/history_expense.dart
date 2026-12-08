@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// Доменная сущность операции. Equatable нужен, чтобы состояние не
-/// считалось «изменённым» при каждом пересоздании объектов из Hive.
 class HistoryExpense extends Equatable {
   const HistoryExpense({
     required this.id,
@@ -21,8 +19,6 @@ class HistoryExpense extends Equatable {
   final double price;
   final bool isSynced;
   final String category;
-
-  /// 'income', 'expense' или 'transfer'.
   final String type;
   final String? accountId;
   final String? targetAccountId;

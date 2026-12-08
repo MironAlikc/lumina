@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
-import 'package:lumina/features/receipts/data/services/fiscal_qr_service.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
+import 'package:lumina/features/receipts/domain/repositories/receipt_repository.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -17,6 +18,7 @@ class _FiscalQrScanScreenState extends State<FiscalQrScanScreen> {
   final _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
+  final IReceiptRepository _receiptRepository = sl<IReceiptRepository>();
   bool _handled = false;
 
   @override
@@ -33,7 +35,7 @@ class _FiscalQrScanScreenState extends State<FiscalQrScanScreen> {
       final raw = barcode.rawValue;
       if (raw == null || raw.isEmpty) continue;
 
-      final receipt = FiscalQrService.parse(raw);
+      final receipt = _receiptRepository.parseFiscalQr(raw);
       if (receipt == null) {
         sawOther = true;
         continue;
@@ -47,7 +49,6 @@ class _FiscalQrScanScreenState extends State<FiscalQrScanScreen> {
       return;
     }
 
-    // Отвечаем на чужой QR, чтобы пользователь не гадал, что происходит.
     if (sawOther && mounted) {
       final loc = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context)

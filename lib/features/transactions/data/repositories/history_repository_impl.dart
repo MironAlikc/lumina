@@ -11,16 +11,20 @@ class HistoryRepositoryImpl implements IHistoryRepository {
   HistoryRepositoryImpl({SupabaseSyncService? syncService})
       : _syncService = syncService ?? SupabaseSyncService.instance;
 
+  static const String _budgetLimitKey = 'budget_limit';
+
   final SupabaseSyncService _syncService;
 
   Box<HistoryExpenseModel> get _box =>
       Hive.box<HistoryExpenseModel>(HiveClient.historyBox);
 
+  Box<dynamic> get _settingsBox => Hive.box(HiveClient.settingsBox);
+
   @override
   List<HistoryExpense> getAllExpenses() {
     final models = _box.values.toList()
       ..sort((a, b) => b.date.compareTo(a.date));
-    return models.map((model) => model.toEntity()).toList();
+    return [for (final model in models) model.toEntity()];
   }
 
   @override
@@ -40,7 +44,6 @@ class HistoryRepositoryImpl implements IHistoryRepository {
     );
     if (!success) return;
 
-    // Запись могли удалить, пока шла отправка: не воскрешаем её.
     final current = _box.get(expense.id);
     if (current == null) return;
     await _box.put(expense.id, current.copyWith(isSynced: true));
@@ -75,5 +78,25 @@ class HistoryRepositoryImpl implements IHistoryRepository {
       if (local != null) updates[id] = local.copyWith(isSynced: true);
     }
     await _box.putAll(updates);
+  }
+
+  @override
+  double getBudgetLimit() {
+    try {
+      final raw = _settingsBox.get(_budgetLimitKey, defaultValue: 0.0);
+      return raw is num ? raw.toDouble() : 0.0;
+    } catch (e, st) {
+      debugPrint('budget_limit read failed: $e\n$st');
+      return 0.0;
+    }
+  }
+
+  @override
+  Future<void> saveBudgetLimit(double limit) async {
+    try {
+      await _settingsBox.put(_budgetLimitKey, limit);
+    } catch (e, st) {
+      debugPrint('budget_limit write failed: $e\n$st');
+    }
   }
 }

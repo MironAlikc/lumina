@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 part 'custom_category_model.g.dart';
@@ -25,60 +26,39 @@ class CustomCategory extends HiveObject {
   @HiveField(4)
   final String type;
 
-  static const typeExpense = 'expense';
-  static const typeIncome = 'income';
-  static const typeTransfer = 'transfer';
-  static const transferId = 'cat_transfer';
-
-  /// cat_income - устаревший id, оставлен для старых установок.
-  static const _defaultIds = {
-    'cat_food',
-    'cat_transport',
-    'cat_shopping',
-    'cat_entertainment',
-    'cat_housing',
-    'cat_salary',
-    'cat_income',
-    transferId,
-  };
-
-  static const _icons = <String, IconData>{
-    'food': Icons.fastfood_rounded,
-    'transport': Icons.directions_car_rounded,
-    'shopping': Icons.local_mall_rounded,
-    'entertainment': Icons.confirmation_number_rounded,
-    'health': Icons.medical_services_rounded,
-    'education': Icons.school_rounded,
-    'home': Icons.home_rounded,
-    'housing': Icons.home_rounded,
-    'wallet': Icons.account_balance_wallet_rounded,
-    'salary': Icons.account_balance_wallet_rounded,
-    'transfer': Icons.swap_horiz_rounded,
-    'category': Icons.category_rounded,
-  };
+  static const typeExpense = CategoryEntity.typeExpense;
+  static const typeIncome = CategoryEntity.typeIncome;
+  static const typeTransfer = CategoryEntity.typeTransfer;
+  static const transferId = CategoryEntity.transferId;
 
   bool get isIncome => type == typeIncome;
   bool get isTransfer => type == typeTransfer;
-  bool get isDefault => _defaultIds.contains(id);
+  bool get isDefault => CategoryEntity.defaultIds.contains(id);
 
-  /// Альфа форсируется: значение вида 0x0D9488 иначе было бы прозрачным.
   Color get color => Color(0xFF000000 | (colorHex & 0xFFFFFF));
 
-  IconData get icon => _icons[iconKey] ?? Icons.category_rounded;
+  IconData get icon => CategoryEntity.icons[iconKey] ?? Icons.category_rounded;
 
-  /// Стандартные категории показываются на языке интерфейса.
-  /// Переименование стандартной категории пока не отображается.
-  String localizedName(AppLocalizations loc) {
-    return switch (id) {
-      'cat_food' => loc.catFood,
-      'cat_transport' => loc.catTransport,
-      'cat_shopping' => loc.catShopping,
-      'cat_entertainment' => loc.catEntertainment,
-      'cat_housing' => loc.catHousing,
-      'cat_salary' || 'cat_income' => loc.catSalary,
-      transferId => loc.transfer,
-      _ => name,
-    };
+  String localizedName(AppLocalizations loc) => toEntity().localizedName(loc);
+
+  CategoryEntity toEntity() {
+    return CategoryEntity(
+      id: id,
+      name: name,
+      iconKey: iconKey,
+      colorHex: colorHex,
+      type: type,
+    );
+  }
+
+  factory CustomCategory.fromEntity(CategoryEntity entity) {
+    return CustomCategory(
+      id: entity.id,
+      name: entity.name,
+      iconKey: entity.iconKey,
+      colorHex: entity.colorHex,
+      type: entity.type,
+    );
   }
 
   CustomCategory copyWith({
@@ -110,55 +90,6 @@ class CustomCategory extends HiveObject {
   @override
   int get hashCode => Object.hash(id, name, iconKey, colorHex, type);
 
-  static List<CustomCategory> defaults() => [
-        CustomCategory(
-          id: 'cat_food',
-          name: 'Food',
-          iconKey: 'food',
-          colorHex: 0xFFFF9F43,
-          type: typeExpense,
-        ),
-        CustomCategory(
-          id: 'cat_transport',
-          name: 'Transport',
-          iconKey: 'transport',
-          colorHex: 0xFF3B82F6,
-          type: typeExpense,
-        ),
-        CustomCategory(
-          id: 'cat_shopping',
-          name: 'Shopping',
-          iconKey: 'shopping',
-          colorHex: 0xFFFF4757,
-          type: typeExpense,
-        ),
-        CustomCategory(
-          id: 'cat_entertainment',
-          name: 'Entertainment',
-          iconKey: 'entertainment',
-          colorHex: 0xFF8B5CF6,
-          type: typeExpense,
-        ),
-        CustomCategory(
-          id: 'cat_housing',
-          name: 'Housing',
-          iconKey: 'home',
-          colorHex: 0xFFEF4444,
-          type: typeExpense,
-        ),
-        CustomCategory(
-          id: 'cat_salary',
-          name: 'Salary',
-          iconKey: 'wallet',
-          colorHex: 0xFF2ECC71,
-          type: typeIncome,
-        ),
-        CustomCategory(
-          id: transferId,
-          name: 'Transfer',
-          iconKey: 'transfer',
-          colorHex: 0xFF0D9488,
-          type: typeTransfer,
-        ),
-      ];
+  static List<CustomCategory> defaults() =>
+      CategoryEntity.defaults().map(CustomCategory.fromEntity).toList();
 }
