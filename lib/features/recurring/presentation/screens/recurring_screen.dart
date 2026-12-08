@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
+import 'package:lumina/core/widgets/lumina_empty_state.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
 import 'package:lumina/features/receipts/presentation/widgets/receipt_account_picker.dart';
-import 'package:lumina/features/recurring/data/models/recurring_expense_model.dart';
-import 'package:lumina/features/recurring/data/services/recurring_service.dart';
+import 'package:lumina/features/recurring/domain/entities/recurring_expense.dart';
+import 'package:lumina/features/recurring/presentation/cubits/recurring_cubit.dart';
+import 'package:lumina/features/recurring/presentation/cubits/recurring_state.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -27,27 +29,34 @@ typedef _RecurringInput = ({
   String? accountId,
 });
 
-class RecurringScreen extends StatefulWidget {
+class RecurringScreen extends StatelessWidget {
   const RecurringScreen({super.key});
 
   @override
-  State<RecurringScreen> createState() => _RecurringScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<RecurringCubit>(
+      create: (_) => sl<RecurringCubit>(),
+      child: const _RecurringView(),
+    );
+  }
 }
 
-class _RecurringScreenState extends State<RecurringScreen> {
-  /// Удалённые шаблоны скрываются сразу: запись в Hive асинхронна, а
-  /// Dismissible требует убрать элемент из дерева в том же кадре.
-  final _hidden = <String>{};
+class _RecurringView extends StatelessWidget {
+  const _RecurringView();
 
-  List<CustomCategory> _categories() {
+  List<CustomCategory> _categories(BuildContext context) {
     final state = context.read<CategoriesCubit>().state;
     return state is CategoriesLoaded ? state.categories : const [];
   }
 
-  Future<void> _openEditor({RecurringExpenseModel? item}) async {
+  Future<void> _openEditor(
+    BuildContext context, {
+    RecurringExpense? item,
+  }) async {
     HapticFeedback.lightImpact();
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<RecurringCubit>();
     final history = context.read<HistoryCubit>();
     final symbol = context.read<CurrencyCubit>().state.symbol;
 
@@ -55,7 +64,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
       context: context,
       child: _RecurringEditor(
         symbol: symbol,
-        categories: _categories(),
+        categories: _categories(context),
         item: item,
       ),
     );
@@ -63,7 +72,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
 
     try {
       if (item == null) {
-        await RecurringService.addRecurring(
+        await cubit.addRecurring(
           productName: input.name,
           price: input.price,
           categoryId: input.categoryId,
@@ -72,7 +81,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
           accountId: input.accountId,
         );
       } else {
-        await RecurringService.update(
+        await cubit.update(
           id: item.id,
           productName: input.name,
           price: input.price,
@@ -82,24 +91,25 @@ class _RecurringScreenState extends State<RecurringScreen> {
           accountId: input.accountId,
         );
       }
-      // Если день уже наступил, платёж проводится сразу, а не при
-      // следующем запуске приложения.
       await history.processRecurring();
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
     }
   }
 
-  void _delete(RecurringExpenseModel item) {
+  Future<void> _delete(BuildContext context, RecurringExpense item) async {
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<RecurringCubit>();
+    final backup = item.copyWith();
 
     HapticFeedback.mediumImpact();
-    setState(() => _hidden.add(item.id));
-
-    RecurringService.delete(item.id).catchError((_) {
-      if (mounted) setState(() => _hidden.remove(item.id));
-    });
+    try {
+      await cubit.deleteWithUndo(backup);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
+      return;
+    }
 
     messenger
       ..clearSnackBars()
@@ -109,8 +119,13 @@ class _RecurringScreenState extends State<RecurringScreen> {
           action: SnackBarAction(
             label: loc.undo,
             onPressed: () async {
-              await RecurringService.restore(item);
-              if (mounted) setState(() => _hidden.remove(item.id));
+              try {
+                await cubit.restore(backup);
+              } catch (_) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(loc.saveFailed)),
+                );
+              }
             },
           ),
         ),
@@ -122,6 +137,7 @@ class _RecurringScreenState extends State<RecurringScreen> {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final catState = context.watch<CategoriesCubit>().state;
     final categories = <String, CustomCategory>{
@@ -130,167 +146,136 @@ class _RecurringScreenState extends State<RecurringScreen> {
     };
     final accountNames = {
       for (final a in context.watch<AccountCubit>().state.accounts)
-        a.id: a.name,
+        a.id: a.localizedName(loc),
     };
 
-    return Scaffold(
-      backgroundColor: LuminaColors.background,
-      appBar: AppBar(title: Text(loc.recurringPayments)),
-      body: ValueListenableBuilder<Box<RecurringExpenseModel>>(
-        valueListenable:
-            Hive.box<RecurringExpenseModel>(RecurringService.boxName)
-                .listenable(),
-        builder: (context, box, _) {
-          final items = [
-            for (final r in box.values)
-              if (!_hidden.contains(r.id)) r,
-          ]..sort((a, b) {
-              final byDay = a.dayOfMonth.compareTo(b.dayOfMonth);
-              return byDay != 0
-                  ? byDay
-                  : a.productName
-                      .toLowerCase()
-                      .compareTo(b.productName.toLowerCase());
-            });
+    return BlocBuilder<RecurringCubit, RecurringState>(
+      builder: (context, state) {
+        final items = state.visibleItems.toList()
+          ..sort((a, b) {
+            final byDay = a.dayOfMonth.compareTo(b.dayOfMonth);
+            return byDay != 0
+                ? byDay
+                : a.productName
+                    .toLowerCase()
+                    .compareTo(b.productName.toLowerCase());
+          });
 
-          if (items.isEmpty) {
-            return _EmptyState(onCreate: () => _openEditor());
+        var expenses = 0.0;
+        var income = 0.0;
+        for (final r in items) {
+          if (r.isIncome) {
+            income += r.price;
+          } else {
+            expenses += r.price;
           }
+        }
 
-          var expenses = 0.0;
-          var income = 0.0;
-          for (final r in items) {
-            if (r.isIncome) {
-              income += r.price;
-            } else {
-              expenses += r.price;
-            }
-          }
-
-          return ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
-            children: [
-              _Summary(
-                expenses: expenses > 0
-                    ? loc.recurringMonthlyExpenses(
-                        Money.format(expenses, locale, symbol: symbol),
-                      )
-                    : null,
-                income: income > 0
-                    ? loc.recurringMonthlyIncome(
-                        Money.format(income, locale, symbol: symbol),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              for (final item in items)
-                Dismissible(
-                  key: ValueKey(item.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    decoration: BoxDecoration(
-                      color: LuminaColors.errorSoft,
-                      borderRadius: LuminaDimensions.borderRadiusLarge,
+        return Scaffold(
+          backgroundColor:
+              isDark ? LuminaColors.darkBackground : LuminaColors.background,
+          appBar: AppBar(title: Text(loc.recurringPayments)),
+          body: state.isLoading && state.items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+                  ? _EmptyState(
+                      isDark: isDark,
+                      onCreate: () => _openEditor(context),
+                    )
+                  : ListView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      children: [
+                        _Summary(
+                          isDark: isDark,
+                          expenses: expenses > 0
+                              ? loc.recurringMonthlyExpenses(
+                                  Money.format(expenses, locale,
+                                      symbol: symbol),
+                                )
+                              : null,
+                          income: income > 0
+                              ? loc.recurringMonthlyIncome(
+                                  Money.format(income, locale, symbol: symbol),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        for (final item in items)
+                          Dismissible(
+                            key: ValueKey(item.id),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 20),
+                              decoration: BoxDecoration(
+                                color: LuminaColors.errorSoft,
+                                borderRadius:
+                                    LuminaDimensions.borderRadiusLarge,
+                              ),
+                              child: const Icon(
+                                Icons.delete_outline_rounded,
+                                color: LuminaColors.error,
+                              ),
+                            ),
+                            onDismissed: (_) => _delete(context, item),
+                            child: _RecurringCard(
+                              item: item,
+                              category: categories[item.categoryId],
+                              accountName: item.accountId == null
+                                  ? null
+                                  : accountNames[item.accountId],
+                              symbol: symbol,
+                              locale: locale,
+                              isDark: isDark,
+                              onTap: () => _openEditor(context, item: item),
+                            ),
+                          ),
+                      ],
                     ),
-                    child: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: LuminaColors.error,
-                    ),
-                  ),
-                  onDismissed: (_) => _delete(item),
-                  child: _RecurringCard(
-                    item: item,
-                    category: categories[item.categoryId],
-                    accountName: item.accountId == null
-                        ? null
-                        : accountNames[item.accountId],
-                    symbol: symbol,
-                    locale: locale,
-                    onTap: () => _openEditor(item: item),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: state.items.isEmpty
+              ? const SizedBox.shrink()
+              : FloatingActionButton.extended(
+                  backgroundColor: LuminaColors.primary,
+                  foregroundColor: Colors.white,
+                  onPressed: () => _openEditor(context),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                    loc.addTemplate,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-            ],
-          );
-        },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: ValueListenableBuilder<Box<RecurringExpenseModel>>(
-        valueListenable:
-            Hive.box<RecurringExpenseModel>(RecurringService.boxName)
-                .listenable(),
-        builder: (context, box, _) => box.isEmpty
-            ? const SizedBox.shrink()
-            : FloatingActionButton.extended(
-                backgroundColor: LuminaColors.primary,
-                foregroundColor: Colors.white,
-                onPressed: () => _openEditor(),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(
-                  loc.addTemplate,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-      ),
+        );
+      },
     );
   }
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onCreate});
+  const _EmptyState({required this.isDark, required this.onCreate});
 
+  final bool isDark;
   final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.repeat_rounded,
-              size: 54,
-              color: LuminaColors.textSecondary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              loc.noRecurringPayments,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: LuminaColors.textSecondary,
-                fontSize: 15,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: onCreate,
-              icon: const Icon(Icons.add_rounded),
-              label: Text(
-                loc.addTemplate,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return LuminaEmptyState(
+      icon: Icons.repeat_rounded,
+      message: loc.noRecurringPayments,
+      actionLabel: loc.addTemplate,
+      onAction: onCreate,
     );
   }
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({this.expenses, this.income});
+  const _Summary({required this.isDark, this.expenses, this.income});
 
+  final bool isDark;
   final String? expenses;
   final String? income;
 
@@ -300,9 +285,13 @@ class _Summary extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: LuminaColors.cardMint,
+        color: isDark ? LuminaColors.darkCardMint : LuminaColors.cardMint,
         borderRadius: LuminaDimensions.borderRadiusMedium,
-        border: Border.all(color: LuminaColors.cardMintBorder),
+        border: Border.all(
+          color: isDark
+              ? LuminaColors.darkCardMintBorder
+              : LuminaColors.cardMintBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -310,9 +299,10 @@ class _Summary extends StatelessWidget {
           if (expenses != null)
             Text(
               expenses!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: LuminaColors.accentDeep,
+                color:
+                    isDark ? LuminaColors.accentMuted : LuminaColors.accentDeep,
               ),
             ),
           if (income != null)
@@ -336,22 +326,26 @@ class _RecurringCard extends StatelessWidget {
     required this.accountName,
     required this.symbol,
     required this.locale,
+    required this.isDark,
     required this.onTap,
   });
 
-  final RecurringExpenseModel item;
+  final RecurringExpense item;
   final CustomCategory? category;
   final String? accountName;
   final String symbol;
   final String locale;
+  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final color = item.isIncome ? LuminaColors.success : LuminaColors.error;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
-    // Локальная переменная: поле нельзя «повысить» до non-null в if.
     final account = accountName;
     final subtitle = [
       category?.localizedName(loc) ?? loc.otherCategory,
@@ -370,7 +364,7 @@ class _RecurringCard extends StatelessWidget {
           boxShadow: LuminaTheme.premiumShadow,
         ),
         child: Material(
-          color: LuminaColors.surface,
+          color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
           borderRadius: LuminaDimensions.borderRadiusLarge,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -403,10 +397,10 @@ class _RecurringCard extends StatelessWidget {
                           item.productName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
-                            color: LuminaColors.textMain,
+                            color: mainText,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -414,8 +408,8 @@ class _RecurringCard extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: LuminaColors.textSecondary,
+                          style: TextStyle(
+                            color: secondaryText,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -429,9 +423,7 @@ class _RecurringCard extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: item.isIncome
-                          ? LuminaColors.success
-                          : LuminaColors.textMain,
+                      color: item.isIncome ? LuminaColors.success : mainText,
                     ),
                   ),
                 ],
@@ -444,8 +436,6 @@ class _RecurringCard extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ editor
-
 class _RecurringEditor extends StatefulWidget {
   const _RecurringEditor({
     required this.symbol,
@@ -455,7 +445,7 @@ class _RecurringEditor extends StatefulWidget {
 
   final String symbol;
   final List<CustomCategory> categories;
-  final RecurringExpenseModel? item;
+  final RecurringExpense? item;
 
   @override
   State<_RecurringEditor> createState() => _RecurringEditorState();
@@ -538,6 +528,10 @@ class _RecurringEditorState extends State<_RecurringEditor> {
     final accounts = context.watch<AccountCubit>().state.accounts;
     final accountId = ReceiptAccountPicker.resolve(accounts, _accountId);
     final categories = _visible;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -547,10 +541,10 @@ class _RecurringEditorState extends State<_RecurringEditor> {
         children: [
           Text(
             _editing ? loc.editRecurring : loc.addTemplate,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: LuminaColors.textMain,
+              color: mainText,
             ),
           ),
           const SizedBox(height: 16),
@@ -558,6 +552,13 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             width: double.infinity,
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: LuminaColors.primary,
+                selectedForegroundColor: Colors.white,
+                foregroundColor: mainText,
+                side: BorderSide(color: secondaryText.withValues(alpha: 0.3)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               segments: [
                 ButtonSegment(value: false, label: Text(loc.expense)),
                 ButtonSegment(value: true, label: Text(loc.incomeType)),
@@ -605,19 +606,31 @@ class _RecurringEditorState extends State<_RecurringEditor> {
           ),
           if (accounts.isNotEmpty) ...[
             const SizedBox(height: 12),
-            ReceiptAccountPicker(
-              accounts: accounts,
-              value: accountId,
+            DropdownButtonFormField<String>(
+              initialValue: ReceiptAccountPicker.resolve(accounts, accountId),
+              isExpanded: true,
+              decoration: InputDecoration(labelText: loc.accountLabel),
+              items: [
+                for (final a in accounts)
+                  DropdownMenuItem(
+                    value: a.id,
+                    child: Text(
+                      a.localizedName(loc),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
               onChanged: (id) => setState(() => _accountId = id),
             ),
           ],
           const SizedBox(height: 16),
           Text(
             loc.chooseCategory,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 14,
-              color: LuminaColors.textSecondary,
+              color: secondaryText,
             ),
           ),
           const SizedBox(height: 8),
@@ -643,9 +656,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
                     showCheckmark: false,
                     selectedColor: LuminaColors.primary,
                     labelStyle: TextStyle(
-                      color: cat.id == _categoryId
-                          ? Colors.white
-                          : LuminaColors.textMain,
+                      color: cat.id == _categoryId ? Colors.white : mainText,
                     ),
                     onSelected: (_) {
                       HapticFeedback.selectionClick();
@@ -676,10 +687,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
               padding: const EdgeInsets.only(top: 6, left: 4),
               child: Text(
                 loc.recurringShortMonthNote,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: LuminaColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 12, color: secondaryText),
               ),
             ),
           const SizedBox(height: 24),

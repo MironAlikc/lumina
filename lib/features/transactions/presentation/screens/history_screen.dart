@@ -3,18 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
-import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/widgets/responsive_layout.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
-import 'package:lumina/features/dashboard/presentation/widgets/dashboard_filter_row.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 import 'package:lumina/features/transactions/presentation/widgets/calendar/monthly_calendar_widget.dart';
 import 'package:lumina/features/transactions/presentation/widgets/grouped_transactions_list.dart';
+import 'package:lumina/features/transactions/presentation/widgets/history_filter_row.dart';
 import 'package:lumina/features/transactions/presentation/widgets/matrix/monthly_matrix_widget.dart';
 import 'package:lumina/features/transactions/presentation/widgets/month_chips_bar.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -41,23 +40,45 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
+  void _editRecord(BuildContext context, HistoryExpenseModel transaction) {
+    context.pushNamed(
+      'add-transaction',
+      extra: {
+        'name': transaction.productName,
+        'price': transaction.price,
+        'id': transaction.id,
+        'categoryId': transaction.categoryId,
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final currencySymbol = context.watch<CurrencyCubit>().state.symbol;
-    final bottomGap = MediaQuery.paddingOf(context).bottom + 24;
+    // History lives in a shell tab: leave room for the floating nav bar.
+    final bottomGap = MediaQuery.paddingOf(context).bottom + 110;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: LuminaColors.background,
+        backgroundColor: bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           loc.history,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: LuminaTheme.textColor,
+            color: mainText,
             fontSize: 18,
           ),
         ),
@@ -115,42 +136,50 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             horizontal: 16,
                             vertical: 4,
                           ),
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: cubit.changeSearchQuery,
-                            decoration: InputDecoration(
-                              hintText: loc.search,
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                color: LuminaColors.textSecondary,
-                              ),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(
-                                        Icons.clear_rounded,
-                                        size: 18,
-                                      ),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        cubit.changeSearchQuery('');
-                                      },
-                                    )
-                                  : null,
-                              filled: true,
-                              fillColor: LuminaColors.surface,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
+                          child: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _searchController,
+                            builder: (context, value, _) {
+                              return TextField(
+                                controller: _searchController,
+                                onChanged: cubit.changeSearchQuery,
+                                style: TextStyle(color: mainText),
+                                decoration: InputDecoration(
+                                  hintText: loc.search,
+                                  hintStyle: TextStyle(color: secondaryText),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: secondaryText,
+                                  ),
+                                  suffixIcon: value.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: Icon(
+                                            Icons.clear_rounded,
+                                            size: 18,
+                                            color: secondaryText,
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            cubit.changeSearchQuery('');
+                                          },
+                                        )
+                                      : null,
+                                  filled: true,
+                                  fillColor: surfaceColor,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
                       const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                      const SliverToBoxAdapter(child: DashboardFilterRow()),
+                      const SliverToBoxAdapter(child: HistoryFilterRow()),
                       const SliverToBoxAdapter(child: SizedBox(height: 8)),
                       GroupedTransactionsList(
                         records: historyState.filteredRecords
@@ -175,20 +204,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           month: historyState.selectedMonth,
                           year: historyState.selectedYear,
                           currencySymbol: currencySymbol,
-                          onDeleteTransaction: (transaction) {
-                            cubit.removeRecord(transaction.id);
-                          },
-                          onEditTransaction: (transaction) {
-                            context.pushNamed(
-                              'add-transaction',
-                              extra: {
-                                'name': transaction.productName,
-                                'price': transaction.price,
-                                'id': transaction.id,
-                                'categoryId': transaction.categoryId,
-                              },
-                            );
-                          },
+                          onDeleteTransaction: (transaction) =>
+                              cubit.removeRecord(transaction.id),
+                          onEditTransaction: (transaction) =>
+                              _editRecord(context, transaction),
                         ),
                       ),
                     ] else if (viewMode == HistoryViewMode.table) ...[
@@ -201,20 +220,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           month: historyState.selectedMonth,
                           year: historyState.selectedYear,
                           currencySymbol: currencySymbol,
-                          onDeleteTransaction: (transaction) {
-                            cubit.removeRecord(transaction.id);
-                          },
-                          onEditTransaction: (transaction) {
-                            context.pushNamed(
-                              'add-transaction',
-                              extra: {
-                                'name': transaction.productName,
-                                'price': transaction.price,
-                                'id': transaction.id,
-                                'categoryId': transaction.categoryId,
-                              },
-                            );
-                          },
+                          onDeleteTransaction: (transaction) =>
+                              cubit.removeRecord(transaction.id),
+                          onEditTransaction: (transaction) =>
+                              _editRecord(context, transaction),
                         ),
                       ),
                     ],

@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
+import 'package:lumina/core/widgets/lumina_empty_state.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
-import 'package:lumina/features/goals/data/models/goal_expense_model.dart';
-import 'package:lumina/features/goals/data/services/goal_service.dart';
+import 'package:lumina/features/goals/domain/entities/goal_expense.dart';
+import 'package:lumina/features/goals/domain/repositories/goal_repository.dart';
+import 'package:lumina/features/goals/presentation/cubits/goals_cubit.dart';
+import 'package:lumina/features/goals/presentation/cubits/goals_state.dart';
 import 'package:lumina/features/receipts/presentation/widgets/receipt_account_picker.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
@@ -22,15 +25,26 @@ const _icons = ['🎯', '✈️', '💻', '🚗', '🏠', '🎁'];
 typedef _NewGoal = ({String title, double target, String icon});
 typedef _DepositInput = ({double amount, String? accountId});
 
-bool _isDone(GoalExpenseModel g) => g.currentAmount >= g.targetAmount;
-
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<GoalsCubit>(
+      create: (_) => sl<GoalsCubit>(),
+      child: const _GoalsView(),
+    );
+  }
+}
+
+class _GoalsView extends StatelessWidget {
+  const _GoalsView();
 
   Future<void> _create(BuildContext context, String symbol) async {
     HapticFeedback.lightImpact();
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
+    final cubit = context.read<GoalsCubit>();
 
     final input = await showLuminaDialog<_NewGoal>(
       context: context,
@@ -39,7 +53,7 @@ class GoalsScreen extends StatelessWidget {
     if (input == null) return;
 
     try {
-      await GoalService.addGoal(
+      await cubit.addGoal(
         title: input.title,
         targetAmount: input.target,
         icon: input.icon,
@@ -52,12 +66,13 @@ class GoalsScreen extends StatelessWidget {
 
   Future<void> _deposit(
     BuildContext context,
-    GoalExpenseModel goal,
+    GoalExpense goal,
     String symbol,
   ) async {
     HapticFeedback.lightImpact();
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
+    final cubit = context.read<GoalsCubit>();
     final history = context.read<HistoryCubit>();
 
     final input = await showLuminaDialog<_DepositInput>(
@@ -67,9 +82,7 @@ class GoalsScreen extends StatelessWidget {
     if (input == null) return;
 
     try {
-      // Расход со счёта записывается через HistoryCubit: баланс счёта
-      // обновляется. Если запись не удалась, цель откатывается сервисом.
-      await GoalService.depositToGoal(
+      await cubit.depositToGoal(
         goal,
         input.amount,
         recordExpense: (applied) => history.addRecord(
@@ -78,8 +91,10 @@ class GoalsScreen extends StatelessWidget {
             date: DateTime.now(),
             productName: goal.title,
             price: applied,
-            category: GoalService.goalsCategoryId,
-            type: 'expense',
+            category: IGoalRepository.goalsCategoryId,
+            // Saving is not spending: as a transfer it leaves the account
+            // but doesn't count towards expenses, limits or analytics.
+            type: 'transfer',
             isSynced: false,
             accountId: input.accountId,
           ),
@@ -90,9 +105,10 @@ class GoalsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, GoalExpenseModel goal) async {
+  Future<void> _delete(BuildContext context, GoalExpense goal) async {
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
+    final cubit = context.read<GoalsCubit>();
 
     final confirmed = await showLuminaDialog<bool>(
       context: context,
@@ -102,7 +118,7 @@ class GoalsScreen extends StatelessWidget {
 
     HapticFeedback.mediumImpact();
     try {
-      await GoalService.deleteGoal(goal);
+      await cubit.deleteGoal(goal.id);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
     }
@@ -112,108 +128,80 @@ class GoalsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: LuminaColors.background,
-      appBar: AppBar(title: Text(loc.goalsTitle)),
-      // Бокс открывает HiveClient при старте.
-      body: ValueListenableBuilder<Box<GoalExpenseModel>>(
-        valueListenable:
-            Hive.box<GoalExpenseModel>(GoalService.boxName).listenable(),
-        builder: (context, box, _) {
-          // Порядок ключей в Hive случайный (UUID): сортируем явно.
-          final goals = box.values.toList()
-            ..sort((a, b) {
-              final byDone =
-                  _isDone(a) == _isDone(b) ? 0 : (_isDone(a) ? 1 : -1);
-              return byDone != 0
-                  ? byDone
-                  : a.title.toLowerCase().compareTo(b.title.toLowerCase());
-            });
+    return BlocBuilder<GoalsCubit, GoalsState>(
+      builder: (context, state) {
+        final goals = state.goals.toList()
+          ..sort((a, b) {
+            final byDone =
+                a.isCompleted == b.isCompleted ? 0 : (a.isCompleted ? 1 : -1);
+            return byDone != 0
+                ? byDone
+                : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          });
 
-          if (goals.isEmpty) {
-            return _EmptyState(onCreate: () => _create(context, symbol));
-          }
-
-          return ListView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
-            itemCount: goals.length,
-            itemBuilder: (context, index) {
-              final goal = goals[index];
-              return _GoalCard(
-                key: ValueKey(goal.id),
-                goal: goal,
-                symbol: symbol,
-                onDeposit: () => _deposit(context, goal, symbol),
-                onDelete: () => _delete(context, goal),
-              );
-            },
-          );
-        },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: ValueListenableBuilder<Box<GoalExpenseModel>>(
-        valueListenable:
-            Hive.box<GoalExpenseModel>(GoalService.boxName).listenable(),
-        builder: (context, box, _) => box.isEmpty
-            ? const SizedBox.shrink()
-            : FloatingActionButton.extended(
-                backgroundColor: LuminaColors.primary,
-                foregroundColor: Colors.white,
-                onPressed: () => _create(context, symbol),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(
-                  loc.goalsNew,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+        return Scaffold(
+          backgroundColor:
+              isDark ? LuminaColors.darkBackground : LuminaColors.background,
+          appBar: AppBar(title: Text(loc.goalsTitle)),
+          body: state.isLoading && goals.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : goals.isEmpty
+                  ? _EmptyState(
+                      isDark: isDark,
+                      onCreate: () => _create(context, symbol),
+                    )
+                  : ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+                      itemCount: goals.length,
+                      itemBuilder: (context, index) {
+                        final goal = goals[index];
+                        return _GoalCard(
+                          key: ValueKey(goal.id),
+                          goal: goal,
+                          symbol: symbol,
+                          isDark: isDark,
+                          onDeposit: () => _deposit(context, goal, symbol),
+                          onDelete: () => _delete(context, goal),
+                        );
+                      },
+                    ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: goals.isEmpty
+              ? const SizedBox.shrink()
+              : FloatingActionButton.extended(
+                  backgroundColor: LuminaColors.primary,
+                  foregroundColor: Colors.white,
+                  onPressed: () => _create(context, symbol),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                    loc.goalsNew,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
-              ),
-      ),
+        );
+      },
     );
   }
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onCreate});
+  const _EmptyState({required this.isDark, required this.onCreate});
 
+  final bool isDark;
   final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🎯', style: TextStyle(fontSize: 54)),
-            const SizedBox(height: 16),
-            Text(
-              loc.goalsEmpty,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: LuminaColors.textSecondary,
-                fontSize: 15,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: onCreate,
-              icon: const Icon(Icons.add_rounded),
-              label: Text(
-                loc.goalsNew,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return LuminaEmptyState(
+      icon: Icons.savings_rounded,
+      message: loc.goalsEmpty,
+      actionLabel: loc.goalsNew,
+      onAction: onCreate,
     );
   }
 }
@@ -223,12 +211,14 @@ class _GoalCard extends StatelessWidget {
     super.key,
     required this.goal,
     required this.symbol,
+    required this.isDark,
     required this.onDeposit,
     required this.onDelete,
   });
 
-  final GoalExpenseModel goal;
+  final GoalExpense goal;
   final String symbol;
+  final bool isDark;
   final VoidCallback onDeposit;
   final VoidCallback onDelete;
 
@@ -237,19 +227,21 @@ class _GoalCard extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
 
-    final done = _isDone(goal);
-    final progress = goal.targetAmount <= 0
-        ? 0.0
-        : (goal.currentAmount / goal.targetAmount).clamp(0.0, 1.0);
+    final done = goal.isCompleted;
+    final progress = goal.progress;
     final color = done ? LuminaColors.success : LuminaColors.primary;
-    // floor: 99,6% не должно выглядеть как «100%».
     final percent = done ? 100 : (progress * 100).floor();
+
+    final mainTextColor =
+        isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryTextColor =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
         borderRadius: LuminaDimensions.borderRadiusLarge,
         boxShadow: LuminaTheme.premiumShadow,
       ),
@@ -265,10 +257,10 @@ class _GoalCard extends StatelessWidget {
                   goal.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: LuminaColors.textMain,
+                    color: mainTextColor,
                   ),
                 ),
               ),
@@ -300,7 +292,9 @@ class _GoalCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: value,
-                backgroundColor: LuminaColors.inputFill,
+                backgroundColor: isDark
+                    ? LuminaColors.darkInputFill
+                    : LuminaColors.inputFill,
                 color: color,
                 minHeight: 8,
               ),
@@ -317,8 +311,8 @@ class _GoalCard extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: LuminaColors.textSecondary,
+                  style: TextStyle(
+                    color: secondaryTextColor,
                     fontSize: 13,
                   ),
                 ),
@@ -328,9 +322,9 @@ class _GoalCard extends StatelessWidget {
                 loc.goalsTarget(
                   Money.format(goal.targetAmount, locale, symbol: symbol),
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: LuminaColors.textMain,
+                  color: mainTextColor,
                   fontSize: 13,
                 ),
               ),
@@ -361,8 +355,6 @@ class _GoalCard extends StatelessWidget {
     );
   }
 }
-
-// ----------------------------------------------------------------- dialogs
 
 class _CreateGoalDialog extends StatefulWidget {
   const _CreateGoalDialog({required this.symbol});
@@ -407,6 +399,7 @@ class _CreateGoalDialogState extends State<_CreateGoalDialog> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -416,10 +409,10 @@ class _CreateGoalDialogState extends State<_CreateGoalDialog> {
         children: [
           Text(
             loc.goalsCreateTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 16),
@@ -456,7 +449,11 @@ class _CreateGoalDialogState extends State<_CreateGoalDialog> {
           const SizedBox(height: 16),
           Text(
             loc.goalsIconLabel,
-            style: const TextStyle(color: LuminaColors.textSecondary),
+            style: TextStyle(
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -467,6 +464,7 @@ class _CreateGoalDialogState extends State<_CreateGoalDialog> {
                 _IconChoice(
                   icon: icon,
                   selected: _icon == icon,
+                  isDark: isDark,
                   onTap: () {
                     HapticFeedback.selectionClick();
                     setState(() => _icon = icon);
@@ -499,23 +497,25 @@ class _IconChoice extends StatelessWidget {
   const _IconChoice({
     required this.icon,
     required this.selected,
+    required this.isDark,
     required this.onTap,
   });
 
   final String icon;
   final bool selected;
+  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final fill = isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
+
     return Semantics(
       button: true,
       selected: selected,
       label: icon,
       child: Material(
-        color: selected
-            ? LuminaColors.primary.withValues(alpha: 0.2)
-            : LuminaColors.inputFill,
+        color: selected ? LuminaColors.primary.withValues(alpha: 0.2) : fill,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
@@ -541,7 +541,7 @@ class _IconChoice extends StatelessWidget {
 class _DepositDialog extends StatefulWidget {
   const _DepositDialog({required this.goal, required this.symbol});
 
-  final GoalExpenseModel goal;
+  final GoalExpense goal;
   final String symbol;
 
   @override
@@ -576,6 +576,7 @@ class _DepositDialogState extends State<_DepositDialog> {
     final loc = AppLocalizations.of(context)!;
     final accounts = context.watch<AccountCubit>().state.accounts;
     final accountId = ReceiptAccountPicker.resolve(accounts, _accountId);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -585,10 +586,10 @@ class _DepositDialogState extends State<_DepositDialog> {
         children: [
           Text(
             loc.goalsDepositTitle(widget.goal.title),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 16),
@@ -648,6 +649,7 @@ class _DeleteGoalDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -657,16 +659,20 @@ class _DeleteGoalDialog extends StatelessWidget {
         children: [
           Text(
             loc.goalsDeleteTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             loc.goalsDeleteConfirm(title),
-            style: const TextStyle(color: LuminaColors.textSecondary),
+            style: TextStyle(
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 24),
           Row(

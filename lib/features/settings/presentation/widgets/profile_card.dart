@@ -9,15 +9,21 @@ class ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Container(
       padding: EdgeInsets.all(LuminaDimensions.paddingL),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: surfaceColor,
         borderRadius: LuminaDimensions.borderRadiusLarge,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.03),
             blurRadius: 10,
           ),
         ],
@@ -26,7 +32,7 @@ class ProfileCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 32,
-            backgroundColor: LuminaColors.primary.withValues(alpha: 0.1),
+            backgroundColor: LuminaColors.primary.withValues(alpha: 0.12),
             child: const Text('👋', style: TextStyle(fontSize: 28)),
           ),
           const SizedBox(width: 16),
@@ -36,16 +42,16 @@ class ProfileCard extends StatelessWidget {
               children: [
                 Text(
                   loc.myWallet,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   loc.localProfile,
-                  style: const TextStyle(color: LuminaColors.textSecondary),
+                  style: TextStyle(color: secondaryText),
                 ),
               ],
             ),

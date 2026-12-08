@@ -8,7 +8,6 @@ import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
-/// Диалог общего месячного лимита расходов.
 class BudgetLimitSheet extends StatefulWidget {
   const BudgetLimitSheet({super.key, required this.currentLimit});
 
@@ -63,6 +62,7 @@ class _BudgetLimitSheetState extends State<BudgetLimitSheet> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final symbol = context.watch<CurrencyCubit>().state.symbol;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -71,19 +71,21 @@ class _BudgetLimitSheetState extends State<BudgetLimitSheet> {
         children: [
           Text(
             loc.monthlyLimit,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             loc.monthlyLimitLabel,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: LuminaColors.textSecondary,
+              color: isDark
+                  ? LuminaColors.darkTextSecondary
+                  : LuminaColors.textSecondary,
             ),
           ),
           const SizedBox(height: 20),
@@ -99,16 +101,16 @@ class _BudgetLimitSheetState extends State<BudgetLimitSheet> {
               if (_error) setState(() => _error = false);
             },
             onSubmitted: (_) => _save(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: LuminaColors.textMain,
+              color: isDark ? LuminaColors.darkTextMain : LuminaColors.textMain,
             ),
             decoration: InputDecoration(
               suffixText: symbol,
               errorText: _error ? loc.amountRequired : null,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: isDark ? LuminaColors.darkInputFill : Colors.white,
             ),
           ),
           const SizedBox(height: 20),
@@ -132,7 +134,11 @@ class _BudgetLimitSheetState extends State<BudgetLimitSheet> {
               onPressed: _clear,
               child: Text(
                 loc.limitNotSet,
-                style: const TextStyle(color: LuminaColors.textSecondary),
+                style: TextStyle(
+                  color: isDark
+                      ? LuminaColors.darkTextSecondary
+                      : LuminaColors.textSecondary,
+                ),
               ),
             ),
           ],

@@ -6,27 +6,36 @@ class CalculateMonthAnalytics {
 
   static const _unknownKey = 'unknown';
 
-  /// Округление до копеек, чтобы не копились ошибки double.
   static double _r2(double v) => (v * 100).round() / 100;
 
   AnalyticsReport call({
     required List<HistoryExpenseModel> records,
     required DateTime selected,
+    DateTime? now,
   }) {
+    final today = now ?? DateTime.now();
     final month = selected.month;
     final year = selected.year;
     final prev = DateTime(year, month - 1);
 
+    final isCurrent = today.year == year && today.month == month;
+    // For the month in progress compare like with like: Dec 1–8 vs Nov 1–8,
+    // not 8 days against a whole month (that always looks like "−80%").
+    final compareUpToDay = isCurrent ? today.day : null;
+
     final monthExpenses = <HistoryExpenseModel>[];
     var previousTotal = 0.0;
+    final previousByCategory = <String, double>{};
 
-    // Один проход по данным. Переводы и доходы в расходы не попадают.
     for (final e in records) {
       if (!_isExpense(e)) continue;
       if (e.date.year == year && e.date.month == month) {
         monthExpenses.add(e);
       } else if (e.date.year == prev.year && e.date.month == prev.month) {
+        if (compareUpToDay != null && e.date.day > compareUpToDay) continue;
         previousTotal += e.price;
+        final key = e.categoryId.isEmpty ? _unknownKey : e.categoryId;
+        previousByCategory[key] = (previousByCategory[key] ?? 0) + e.price;
       }
     }
 
@@ -43,6 +52,7 @@ class CalculateMonthAnalytics {
         CategorySpend(
           categoryId: entry.key,
           amount: _r2(entry.value),
+          previousAmount: _r2(previousByCategory[entry.key] ?? 0),
           storedName: names[entry.key],
         ),
     ]..sort((a, b) => b.amount.compareTo(a.amount));
@@ -54,11 +64,19 @@ class CalculateMonthAnalytics {
       if (day >= 1 && day <= daysInMonth) perDay[day - 1] += e.price;
     }
 
+    final totalSpent =
+        _r2(monthExpenses.fold<double>(0, (s, e) => s + e.price));
+    final isFuture = DateTime(year, month).isAfter(
+      DateTime(today.year, today.month),
+    );
+    final elapsedDays = isFuture ? 0 : (isCurrent ? today.day : daysInMonth);
+
     return AnalyticsReport(
       year: year,
       month: month,
-      totalSpent: _r2(monthExpenses.fold<double>(0, (s, e) => s + e.price)),
+      totalSpent: totalSpent,
       previousMonthTotal: _r2(previousTotal),
+      averagePerDay: elapsedDays == 0 ? 0 : _r2(totalSpent / elapsedDays),
       byCategory: byCategory,
       daily: [
         for (var i = 0; i < daysInMonth; i++)

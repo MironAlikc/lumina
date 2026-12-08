@@ -5,7 +5,6 @@ import 'package:lumina/l10n/app_localizations.dart';
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.onRetry, this.message});
 
-  /// Дополнительная подробность. Пусто или null: показывается только заголовок.
   final String? message;
   final VoidCallback onRetry;
 
@@ -13,6 +12,11 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final details = message?.trim() ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Center(
       child: Padding(
@@ -29,10 +33,10 @@ class ErrorView extends StatelessWidget {
             Text(
               loc.somethingWentWrong,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: LuminaColors.textMain,
+                color: mainText,
               ),
             ),
             if (details.isNotEmpty) ...[
@@ -40,7 +44,7 @@ class ErrorView extends StatelessWidget {
               Text(
                 details,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: LuminaColors.textSecondary),
+                style: TextStyle(color: secondaryText),
               ),
             ],
             const SizedBox(height: 24),

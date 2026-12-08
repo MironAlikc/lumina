@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_palette.dart';
 
 class AnalyticsChartModeSwitcher extends StatelessWidget {
   const AnalyticsChartModeSwitcher({
@@ -17,13 +17,14 @@ class AnalyticsChartModeSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: LuminaColors.cardMintBorder.withValues(alpha: 0.5),
+          color: palette.cardMintBorder.withValues(alpha: 0.5),
         ),
       ),
       child: Row(
@@ -61,12 +62,13 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? LuminaColors.cardMint : Colors.transparent,
+          color: selected ? palette.cardMint : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
         ),
         alignment: Alignment.center,
@@ -75,9 +77,7 @@ class _Tab extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: selected
-                ? LuminaColors.textMain
-                : LuminaColors.textSecondary,
+            color: selected ? palette.textMain : palette.textSecondary,
           ),
         ),
       ),

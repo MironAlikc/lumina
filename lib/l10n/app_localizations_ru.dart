@@ -306,7 +306,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String insightTopSpend(String category, String percent) {
-    return '🔥 Больше всего тратите на «$category» ($percent% от расходов).';
+    return 'Больше всего тратите на «$category» ($percent% от расходов).';
   }
 
   @override
@@ -339,7 +339,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get goalsEmpty =>
-      'Пока нет активных целей.\nСоздайте копилку, чтобы начать откладывать.';
+      'Пока нет активных целей.\nПоставьте цель — отпуск, машина, подушка безопасности.';
 
   @override
   String goalsSaved(String amount) {
@@ -358,7 +358,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get goalsNew => 'Новая цель';
 
   @override
-  String get goalsCreateTitle => 'Создать копилку';
+  String get goalsCreateTitle => 'Новая цель';
 
   @override
   String get goalsNameHint => 'Название цели';
@@ -648,4 +648,427 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get hideBalance => 'Скрыть баланс';
+
+  @override
+  String get details => 'Детали';
+
+  @override
+  String get categoryName => 'НАЗВАНИЕ КАТЕГОРИИ';
+
+  @override
+  String get categoryNameHint => 'Название категории';
+
+  @override
+  String get navHome => 'Главная';
+
+  @override
+  String get navAnalytics => 'Аналитика';
+
+  @override
+  String get analyticsEmptyHint =>
+      'Добавьте расход, чтобы увидеть, куда уходят деньги';
+
+  @override
+  String get previousYear => 'Предыдущий год';
+
+  @override
+  String get nextYear => 'Следующий год';
+
+  @override
+  String get totalOnAccounts => 'На счетах';
+
+  @override
+  String get monthResult => 'Итог месяца';
+
+  @override
+  String get safeToSpendToday => 'Можно тратить сегодня';
+
+  @override
+  String get spendingFasterThanPlanned => 'Вы тратите быстрее плана';
+
+  @override
+  String get setLimitHint =>
+      'Задайте лимит на месяц — покажем, сколько можно тратить в день';
+
+  @override
+  String get limitUsedUp => 'Лимит на месяц исчерпан';
+
+  @override
+  String daysLeftInMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Осталось $count дня',
+      many: 'Осталось $count дней',
+      few: 'Осталось $count дня',
+      one: 'Остался $count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get limitLeft => 'Осталось в лимите';
+
+  @override
+  String transactionAdded(String details) {
+    return 'Добавлено: $details';
+  }
+
+  @override
+  String get backupTitle => 'Резервная копия';
+
+  @override
+  String get backupSubtitle => 'Сохранить или восстановить все данные';
+
+  @override
+  String get backupCreate => 'Создать копию';
+
+  @override
+  String get backupCreateHint =>
+      'Файл со всеми операциями, счетами и настройками';
+
+  @override
+  String get backupRestore => 'Восстановить из файла';
+
+  @override
+  String get backupRestoreHint => 'Заменит данные на этом устройстве';
+
+  @override
+  String get backupUndo => 'Вернуть данные до восстановления';
+
+  @override
+  String get backupRestoreConfirmTitle => 'Заменить все данные?';
+
+  @override
+  String get backupRestoreConfirmAction => 'Заменить';
+
+  @override
+  String get backupRestored => 'Данные восстановлены';
+
+  @override
+  String get backupUndone => 'Прежние данные возвращены';
+
+  @override
+  String get backupInvalidFile =>
+      'Это не резервная копия Lumina или файл повреждён';
+
+  @override
+  String get backupNewerVersion =>
+      'Копия создана в более новой версии Lumina — обновите приложение';
+
+  @override
+  String get backupFailed => 'Что-то пошло не так. Попробуйте ещё раз';
+
+  @override
+  String backupRestoreConfirmBody(String date, String count) {
+    return 'Копия от $date, операций: $count. Текущие данные будут заменены. Мы сохраним их, поэтому восстановление можно отменить.';
+  }
+
+  @override
+  String get analyticsSpent => 'Потрачено';
+
+  @override
+  String get analyticsPerDay => 'В день';
+
+  @override
+  String get analyticsVsLastMonth => 'Изменение';
+
+  @override
+  String insightCategoryGrew(String category, String percent) {
+    return 'Траты на «$category» выросли на $percent% к прошлому месяцу.';
+  }
+
+  @override
+  String insightCategoryDropped(String category, String percent) {
+    return 'Отлично: на «$category» потрачено на $percent% меньше, чем в прошлом месяце.';
+  }
+
+  @override
+  String get budgetAlertMonthlyReached => 'Месячный лимит исчерпан';
+
+  @override
+  String budgetAlertMonthlyWarning(String percent) {
+    return 'Использовано $percent% месячного лимита';
+  }
+
+  @override
+  String budgetAlertCategoryWarning(String category, String percent) {
+    return '«$category»: использовано $percent% бюджета';
+  }
+
+  @override
+  String budgetAlertCategoryReached(String category) {
+    return '«$category»: бюджет исчерпан';
+  }
+
+  @override
+  String get onbWelcomeTitle => 'Деньги под контролем';
+
+  @override
+  String get onbWelcomeSubtitle =>
+      'Lumina показывает, сколько можно тратить каждый день. Без таблиц и сложных настроек.';
+
+  @override
+  String get onbFeatureDaily =>
+      'Сумма на каждый день — сразу на главном экране';
+
+  @override
+  String get onbFeatureFast => 'Расход записывается за 3 секунды';
+
+  @override
+  String get onbFeaturePrivate =>
+      'Данные хранятся на устройстве, резервная копия в один тап';
+
+  @override
+  String get onbStart => 'Начать';
+
+  @override
+  String get onbNext => 'Далее';
+
+  @override
+  String get onbSkip => 'Пропустить';
+
+  @override
+  String get onbBalanceTitle => 'Сколько у вас сейчас денег?';
+
+  @override
+  String get onbBalanceSubtitle =>
+      'Укажите остатки — дальше Lumina будет считать сама. Это можно изменить позже.';
+
+  @override
+  String get onbCurrency => 'Валюта';
+
+  @override
+  String get accountNameCard => 'Карта';
+
+  @override
+  String get accountNameCash => 'Наличные';
+
+  @override
+  String get onbLimitTitle => 'Сколько хотите тратить в месяц?';
+
+  @override
+  String get onbLimitSubtitle =>
+      'Покажем, сколько можно тратить каждый день, и предупредим, если начнёте тратить быстрее.';
+
+  @override
+  String onbPerDay(String amount) {
+    return '≈ $amount в день';
+  }
+
+  @override
+  String get appearance => 'Оформление';
+
+  @override
+  String get themeSystem => 'Как в системе';
+
+  @override
+  String get themeLight => 'Светлая';
+
+  @override
+  String get themeDark => 'Тёмная';
+
+  @override
+  String get monoTitle => 'Monobank';
+
+  @override
+  String get monoNotConnected => 'Подключите — операции будут загружаться сами';
+
+  @override
+  String get monoIntro =>
+      'Операции с карты будут попадать в Lumina сами — без ручного ввода.';
+
+  @override
+  String get monoStep1 => 'Откройте api.monobank.ua в браузере';
+
+  @override
+  String get monoStep2 => 'Отсканируйте QR-код в приложении Monobank';
+
+  @override
+  String get monoStep3 => 'Скопируйте токен и вставьте его сюда';
+
+  @override
+  String get monoTokenHint => 'Токен';
+
+  @override
+  String get monoPaste => 'Вставить';
+
+  @override
+  String get monoConnect => 'Подключить';
+
+  @override
+  String get monoSecurityNote =>
+      'Токен даёт доступ только к просмотру выписки — переводить деньги с ним нельзя. Он хранится в защищённом хранилище телефона.';
+
+  @override
+  String get monoChooseCard => 'Выберите карту';
+
+  @override
+  String get monoNoCards => 'В Monobank нет карт в выбранной валюте';
+
+  @override
+  String get monoInvalidToken =>
+      'Токен не подошёл. Проверьте, что скопировали его полностью';
+
+  @override
+  String get monoRateLimited =>
+      'Monobank разрешает 1 запрос в минуту. Попробуйте чуть позже';
+
+  @override
+  String get monoNetworkError => 'Нет связи с Monobank. Проверьте интернет';
+
+  @override
+  String get monoSyncNow => 'Синхронизировать';
+
+  @override
+  String get monoNeverSynced => 'Ещё не синхронизировано';
+
+  @override
+  String get monoNothingNew => 'Новых операций нет';
+
+  @override
+  String get monoFirstSyncSoon =>
+      'Операции начнут загружаться автоматически через минуту';
+
+  @override
+  String get monoDisconnect => 'Отключить';
+
+  @override
+  String get monoDisconnectConfirm =>
+      'Отключить Monobank? Загруженные операции и счёт останутся.';
+
+  @override
+  String get monoAutoNote =>
+      'Также обновляется, когда вы тянете вниз главный экран.';
+
+  @override
+  String monoConnectedAs(String card) {
+    return 'Подключено: $card';
+  }
+
+  @override
+  String monoWait(String seconds) {
+    return 'Можно через $seconds с';
+  }
+
+  @override
+  String monoLastSync(String time) {
+    return 'Обновлено: $time';
+  }
+
+  @override
+  String monoImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавлено $count операции',
+      many: 'Добавлено $count операций',
+      few: 'Добавлено $count операции',
+      one: 'Добавлена $count операция',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proTitle => 'Lumina Pro';
+
+  @override
+  String get proSubtitle => 'Финансы, которые ведутся сами';
+
+  @override
+  String get proFeatureMono => 'Синхронизация с Monobank';
+
+  @override
+  String get proFeatureMonoHint => 'Операции с карты появляются сами';
+
+  @override
+  String get proFeatureReceipts => 'Сканер чеков';
+
+  @override
+  String get proFeatureReceiptsHint =>
+      'Сфотографируйте чек — покупки добавятся сами';
+
+  @override
+  String get proFeatureBudgets => 'Бюджеты по категориям';
+
+  @override
+  String get proFeatureBudgetsHint =>
+      'Лимит на каждую категорию с предупреждениями';
+
+  @override
+  String get proFeatureBackup => 'Резервные копии и экспорт в Excel';
+
+  @override
+  String get proFeatureBackupHint =>
+      'Ваши данные — в сохранности и всегда с вами';
+
+  @override
+  String get proMonthly => 'Месяц';
+
+  @override
+  String get proYearly => 'Год';
+
+  @override
+  String get proLifetime => 'Навсегда';
+
+  @override
+  String get proFreeTrial => 'Бесплатный пробный период';
+
+  @override
+  String get proContinue => 'Продолжить';
+
+  @override
+  String get proRestore => 'Восстановить покупки';
+
+  @override
+  String get proRestored => 'Покупки восстановлены';
+
+  @override
+  String get proNothingToRestore => 'Активных покупок не найдено';
+
+  @override
+  String get proActive => 'Pro активен';
+
+  @override
+  String get proActiveHint => 'Спасибо, что поддерживаете Lumina!';
+
+  @override
+  String get proUnavailable => 'Покупки сейчас недоступны. Попробуйте позже';
+
+  @override
+  String get proPurchaseFailed =>
+      'Не удалось оформить покупку. Деньги не списаны';
+
+  @override
+  String get proThanks => 'Спасибо! Pro включён';
+
+  @override
+  String get proLegal =>
+      'Подписка продлевается автоматически. Отменить можно в любой момент в настройках магазина.';
+
+  @override
+  String get proSettingsTitle => 'Перейти на Pro';
+
+  @override
+  String get proSettingsHint => 'Monobank, чеки, бюджеты, резервные копии';
+
+  @override
+  String proPerMonth(String price) {
+    return '$price / мес';
+  }
+
+  @override
+  String proPerYear(String price) {
+    return '$price / год';
+  }
+
+  @override
+  String proSave(String percent) {
+    return 'Выгода $percent%';
+  }
+
+  @override
+  String proYearlyMonthly(String price) {
+    return 'всего $price / мес';
+  }
 }

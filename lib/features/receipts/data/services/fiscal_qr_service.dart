@@ -1,8 +1,6 @@
 import 'package:lumina/features/receipts/data/services/receipt_parser.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 
-/// Разбор фискального QR. Ссылка только читается: сеть не используется,
-/// данные чека остаются на устройстве.
 class FiscalQrService {
   FiscalQrService._();
 
@@ -16,7 +14,6 @@ class FiscalQrService {
         (v.contains('fn=') && (v.contains('sm=') || v.contains('sum=')));
   }
 
-  /// Возвращает null, если это не фискальный QR или в нём нет суммы
   static ScannedReceipt? parse(String raw) {
     final trimmed = raw.trim();
     if (!looksLikeFiscal(trimmed)) return null;
@@ -28,18 +25,17 @@ class FiscalQrService {
       return null;
     }
 
-    final params = {
+    final params = <String, String>{
       for (final e in uri.queryParameters.entries) e.key.toLowerCase(): e.value,
     };
 
     final amount = ReceiptParser.parseAmount(
-        params['sm'] ?? params['sum'] ?? params['s'] ?? '');
+      params['sm'] ?? params['sum'] ?? params['s'] ?? '',
+    );
     if (amount == null || amount <= 0 || amount > _maxAmount) return null;
 
     final date = _parseDate(params['date'], params['time']) ?? DateTime.now();
 
-    // Название магазина в QR отсутствует (fn - номер кассового аппарата),
-    // позиций тоже нет: экран подтверждения покажет сумму и дату.
     return ScannedReceipt(
       total: amount,
       date: date,

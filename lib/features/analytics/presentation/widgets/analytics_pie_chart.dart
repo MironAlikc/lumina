@@ -1,10 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_palette.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
-import 'package:lumina/features/analytics/presentation/widgets/analytics_comparison_badge.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class AnalyticsPieChart extends StatefulWidget {
@@ -39,9 +38,7 @@ class _AnalyticsPieChartState extends State<AnalyticsPieChart> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final whole = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    )..maximumFractionDigits = 0;
+    final locale = Localizations.localeOf(context).toString();
     final state = widget.state;
 
     // Диаметр центрального отверстия
@@ -115,10 +112,10 @@ class _AnalyticsPieChartState extends State<AnalyticsPieChart> {
                     children: [
                       Text(
                         loc.total,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: LuminaColors.textSecondary,
+                          color: context.palette.textSecondary,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -126,27 +123,14 @@ class _AnalyticsPieChartState extends State<AnalyticsPieChart> {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          '${whole.format(state.totalSpent)} ${widget.currencySymbol}',
-                          style: const TextStyle(
+                          Money.format(state.totalSpent, locale, symbol: widget.currencySymbol),
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: LuminaColors.textMain,
+                            color: context.palette.textMain,
                           ),
                         ),
                       ),
-                      if (state.previousMonthTotal != null &&
-                          state.previousMonthTotal! > 0) ...[
-                        const SizedBox(height: 2),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AnalyticsComparisonBadge(
-                            percentChange: ((state.totalSpent -
-                                        state.previousMonthTotal!) /
-                                    state.previousMonthTotal!) *
-                                100,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

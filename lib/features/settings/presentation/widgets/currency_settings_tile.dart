@@ -15,6 +15,9 @@ class CurrencySettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final currency = context.watch<CurrencyCubit>().state;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SettingsTile(
       icon: Icons.currency_exchange_rounded,
@@ -22,8 +25,8 @@ class CurrencySettingsTile extends StatelessWidget {
       title: loc.interfaceCurrency,
       trailing: Text(
         '${currency.localizedName(loc)} (${currency.symbol})',
-        style: const TextStyle(
-          color: LuminaColors.textSecondary,
+        style: TextStyle(
+          color: secondaryText,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -38,6 +41,10 @@ class CurrencySettingsTile extends StatelessWidget {
   void _openDialog(BuildContext context, AppCurrency current) {
     final cubit = context.read<CurrencyCubit>();
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     showLuminaDialog<void>(
       context: context,
@@ -52,10 +59,10 @@ class CurrencySettingsTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   loc.selectCurrency,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                   ),
                 ),
               ),
@@ -63,12 +70,8 @@ class CurrencySettingsTile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  // Суммы не конвертируются: пользователь должен это знать.
                   loc.currencyChangeNote,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: LuminaColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: secondaryText),
                 ),
               ),
               const SizedBox(height: 12),
@@ -79,20 +82,20 @@ class CurrencySettingsTile extends StatelessWidget {
                   ),
                   selected: item == current,
                   selectedTileColor:
-                      LuminaColors.primary.withValues(alpha: 0.1),
+                      LuminaColors.primary.withValues(alpha: 0.12),
                   title: Text(
                     '${item.localizedName(loc)} (${item.symbol})',
                     style: TextStyle(
                       fontWeight:
                           item == current ? FontWeight.bold : FontWeight.w500,
-                      color: item == current
-                          ? LuminaColors.primary
-                          : LuminaColors.textMain,
+                      color: item == current ? LuminaColors.primary : mainText,
                     ),
                   ),
                   trailing: item == current
-                      ? const Icon(Icons.check_rounded,
-                          color: LuminaColors.primary)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: LuminaColors.primary,
+                        )
                       : null,
                   onTap: () {
                     HapticFeedback.selectionClick();

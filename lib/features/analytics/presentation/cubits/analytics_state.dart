@@ -10,6 +10,7 @@ class AnalyticsSlice extends Equatable {
     required this.name,
     required this.amount,
     required this.colorHex,
+    this.previousAmount = 0,
   });
 
   final String categoryId;
@@ -17,10 +18,19 @@ class AnalyticsSlice extends Equatable {
   final double amount;
   final int colorHex;
 
+  /// Same category, previous month.
+  final double previousAmount;
+
   double percentOf(double total) => total > 0 ? amount / total * 100 : 0;
 
+  /// Change vs previous month in %, or null when there is nothing to compare.
+  double? get changePercent => previousAmount > 0
+      ? (amount - previousAmount) / previousAmount * 100
+      : null;
+
   @override
-  List<Object?> get props => [categoryId, name, amount, colorHex];
+  List<Object?> get props =>
+      [categoryId, name, amount, colorHex, previousAmount];
 }
 
 @immutable
@@ -32,6 +42,7 @@ class AnalyticsState extends Equatable {
     this.monthExpenses = const [],
     this.totalSpent = 0,
     this.previousMonthTotal,
+    this.averagePerDay = 0,
     this.insightMessage = '',
     this.isLoading = false,
     this.errorMessage,
@@ -51,7 +62,15 @@ class AnalyticsState extends Equatable {
   final List<HistoryExpenseModel> monthExpenses;
   final double totalSpent;
   final double? previousMonthTotal;
+  final double averagePerDay;
   final String insightMessage;
+
+  /// Total change vs previous month in %, or null without a baseline.
+  double? get totalChangePercent {
+    final prev = previousMonthTotal;
+    if (prev == null || prev <= 0) return null;
+    return (totalSpent - prev) / prev * 100;
+  }
   final DateTime selectedDate;
   final bool isLoading;
   final String? errorMessage;
@@ -64,6 +83,7 @@ class AnalyticsState extends Equatable {
     double? totalSpent,
     double? previousMonthTotal,
     bool clearPreviousMonthTotal = false,
+    double? averagePerDay,
     String? insightMessage,
     DateTime? selectedDate,
     bool? isLoading,
@@ -79,6 +99,7 @@ class AnalyticsState extends Equatable {
       previousMonthTotal: clearPreviousMonthTotal
           ? null
           : (previousMonthTotal ?? this.previousMonthTotal),
+      averagePerDay: averagePerDay ?? this.averagePerDay,
       insightMessage: insightMessage ?? this.insightMessage,
       selectedDate: selectedDate ?? this.selectedDate,
       isLoading: isLoading ?? this.isLoading,
@@ -89,15 +110,16 @@ class AnalyticsState extends Equatable {
 
   @override
   List<Object?> get props => [
-    slices,
-    dailyPoints,
-    monthExpenses,
-    totalSpent,
-    previousMonthTotal,
-    insightMessage,
-    selectedDate,
-    isLoading,
-    errorMessage,
-    isLineChartMode,
-  ];
+        slices,
+        dailyPoints,
+        monthExpenses,
+        totalSpent,
+        previousMonthTotal,
+        averagePerDay,
+        insightMessage,
+        selectedDate,
+        isLoading,
+        errorMessage,
+        isLineChartMode,
+      ];
 }

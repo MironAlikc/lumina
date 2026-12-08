@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/presentation/widgets/transaction_tile.dart';
@@ -37,20 +39,73 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    if (now.month == widget.month && now.year == widget.year) {
-      _selectedDay = DateTime(now.year, now.month, now.day);
-    } else {
-      _selectedDay = DateTime(widget.year, widget.month, 1);
+    _selectedDay = _defaultDayFor(
+      widget.year,
+      widget.month,
+      widget.monthRecords,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant MonthlyCalendarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final monthChanged =
+        oldWidget.month != widget.month || oldWidget.year != widget.year;
+    final selectionStale = _selectedDay == null ||
+        _selectedDay!.year != widget.year ||
+        _selectedDay!.month != widget.month;
+    if (monthChanged || selectionStale) {
+      _selectedDay = _defaultDayFor(
+        widget.year,
+        widget.month,
+        widget.monthRecords,
+      );
     }
+  }
+
+  DateTime _defaultDayFor(
+    int year,
+    int month,
+    List<HistoryExpenseModel> records,
+  ) {
+    final now = DateTime.now();
+    if (now.month == month && now.year == year) {
+      final hasToday = records.any(
+        (r) =>
+            r.date.year == year &&
+            r.date.month == month &&
+            r.date.day == now.day,
+      );
+      if (hasToday) return DateTime(now.year, now.month, now.day);
+    }
+    if (records.isNotEmpty) {
+      var latestDay = records.first.date.day;
+      for (final r in records) {
+        if (r.date.day > latestDay) latestDay = r.date.day;
+      }
+      return DateTime(year, month, latestDay);
+    }
+    if (now.month == month && now.year == year) {
+      return DateTime(now.year, now.month, now.day);
+    }
+    return DateTime(year, month, 1);
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
+    final now = DateTime.now();
     final daysInMonth = DateUtils.getDaysInMonth(widget.year, widget.month);
-    final firstDayOfWeek =
-        DateTime(widget.year, widget.month, 1).weekday; // 1 = Пн
+    final firstDayOfWeek = DateTime(widget.year, widget.month, 1).weekday;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final dayMap = <int, List<HistoryExpenseModel>>{};
     for (final record in widget.monthRecords) {
@@ -58,8 +113,8 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
     }
 
     final selectedDayRecords = _selectedDay != null
-        ? (dayMap[_selectedDay!.day] ?? [])
-        : <HistoryExpenseModel>[];
+        ? (dayMap[_selectedDay!.day] ?? const <HistoryExpenseModel>[])
+        : const <HistoryExpenseModel>[];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -69,13 +124,13 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _weekdayLabel(loc.mon),
-              _weekdayLabel(loc.tue),
-              _weekdayLabel(loc.wed),
-              _weekdayLabel(loc.thu),
-              _weekdayLabel(loc.fri),
-              _weekdayLabel(loc.sat),
-              _weekdayLabel(loc.sun),
+              _weekdayLabel(loc.mon, secondaryText),
+              _weekdayLabel(loc.tue, secondaryText),
+              _weekdayLabel(loc.wed, secondaryText),
+              _weekdayLabel(loc.thu, secondaryText),
+              _weekdayLabel(loc.fri, secondaryText),
+              _weekdayLabel(loc.sat, secondaryText),
+              _weekdayLabel(loc.sun, secondaryText),
             ],
           ),
           const SizedBox(height: 8),
@@ -96,7 +151,10 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
 
               final day = index - (firstDayOfWeek - 1) + 1;
               final date = DateTime(widget.year, widget.month, day);
-              final dayRecords = dayMap[day] ?? [];
+              final dayRecords = dayMap[day] ?? const <HistoryExpenseModel>[];
+              final isToday = date.year == now.year &&
+                  date.month == now.month &&
+                  date.day == now.day;
               final isSelected = _selectedDay != null &&
                   _selectedDay!.year == date.year &&
                   _selectedDay!.month == date.month &&
@@ -124,13 +182,13 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? LuminaColors.primary.withValues(alpha: 0.15)
-                        : LuminaColors.surface,
+                        : surfaceColor,
                     borderRadius: LuminaDimensions.borderRadiusMedium,
                     border: Border.all(
-                      color: isSelected
+                      color: isSelected || isToday
                           ? LuminaColors.primary
-                          : LuminaColors.border.withValues(alpha: 0.5),
-                      width: isSelected ? 1.6 : 1.0,
+                          : borderColor.withValues(alpha: 0.6),
+                      width: isSelected ? 1.6 : (isToday ? 1.2 : 1.0),
                     ),
                   ),
                   child: Column(
@@ -142,37 +200,27 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
                           fontSize: 13,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected
-                              ? LuminaColors.primary
-                              : LuminaColors.textMain,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isSelected ? LuminaColors.primary : mainText,
                         ),
                       ),
-                      if (dayExpenseSum > 0)
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '-${dayExpenseSum.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: LuminaColors.error,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (dayIncomeSum > 0)
+                            _amountLabel(
+                              '+${Money.format(dayIncomeSum, locale)}',
+                              LuminaColors.accent,
                             ),
-                          ),
-                        )
-                      else if (dayIncomeSum > 0)
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '+${dayIncomeSum.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: LuminaColors.accent,
+                          if (dayExpenseSum > 0)
+                            _amountLabel(
+                              '\u2212${Money.format(dayExpenseSum, locale)}',
+                              LuminaColors.error,
                             ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 10),
+                          if (dayIncomeSum <= 0 && dayExpenseSum <= 0)
+                            const SizedBox(height: 10),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -184,11 +232,11 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                '${_selectedDay!.day} ${_monthName(loc, _selectedDay!.month)} ${_selectedDay!.year}',
-                style: const TextStyle(
+                DateFormat.yMMMMd(locale).format(_selectedDay!),
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: LuminaColors.textMain,
+                  color: mainText,
                 ),
               ),
             ),
@@ -198,10 +246,7 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
                 child: Center(
                   child: Text(
                     loc.noExpensesForPeriod,
-                    style: const TextStyle(
-                      color: LuminaColors.textSecondary,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: secondaryText, fontSize: 14),
                   ),
                 ),
               )
@@ -231,34 +276,34 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
     );
   }
 
-  Widget _weekdayLabel(String label) {
+  Widget _weekdayLabel(String label, Color color) {
     return Expanded(
       child: Center(
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: LuminaColors.textSecondary,
+            color: color,
           ),
         ),
       ),
     );
   }
 
-  String _monthName(AppLocalizations loc, int month) => switch (month) {
-        1 => loc.january,
-        2 => loc.february,
-        3 => loc.march,
-        4 => loc.april,
-        5 => loc.may,
-        6 => loc.june,
-        7 => loc.july,
-        8 => loc.august,
-        9 => loc.september,
-        10 => loc.october,
-        11 => loc.november,
-        12 => loc.december,
-        _ => '',
-      };
+  Widget _amountLabel(String text, Color color) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          color: color,
+        ),
+      ),
+    );
+  }
 }

@@ -4,7 +4,6 @@ import 'package:lumina/core/widgets/month_selector_widget.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 
-/// Выбор месяца: от него зависят итоги, список и фильтры на дашборде.
 class DashboardHeaderWidget extends StatelessWidget {
   const DashboardHeaderWidget({super.key});
 

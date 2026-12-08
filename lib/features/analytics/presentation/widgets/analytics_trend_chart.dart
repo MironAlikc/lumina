@@ -1,7 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_palette.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
 
 class AnalyticsTrendChart extends StatelessWidget {
@@ -20,9 +21,16 @@ class AnalyticsTrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final whole = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    )..maximumFractionDigits = 0;
+    final locale = Localizations.localeOf(context).toString();
+    final palette = context.palette;
+
+    // ~4 grid lines whatever the amounts are. A fixed interval of 1 drew a
+    // line per currency unit: thousands of lines for a normal month.
+    var maxAmount = 0.0;
+    for (final p in state.dailyPoints) {
+      if (p.amount > maxAmount) maxAmount = p.amount;
+    }
+    final gridInterval = maxAmount > 0 ? maxAmount / 4 : 1.0;
 
     return GestureDetector(
       onHorizontalDragEnd: onHorizontalDragEnd,
@@ -30,14 +38,15 @@ class AnalyticsTrendChart extends StatelessWidget {
         height: height,
         child: LineChart(
           LineChartData(
+            minY: 0,
             gridData: FlGridData(
               show: true,
               drawVerticalLine: false,
-              horizontalInterval: 1,
-              getDrawingHorizontalLine: (_) => const FlLine(
-                color: Color(0xFFE2E8F0),
+              horizontalInterval: gridInterval,
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: palette.border,
                 strokeWidth: 1,
-                dashArray: [5, 5],
+                dashArray: const [5, 5],
               ),
             ),
             lineTouchData: LineTouchData(
@@ -46,7 +55,7 @@ class AnalyticsTrendChart extends StatelessWidget {
                 getTooltipItems: (spots) {
                   return spots.map((spot) {
                     return LineTooltipItem(
-                      '${whole.format(spot.y)} $currencySymbol',
+                      Money.format(spot.y, locale, symbol: currencySymbol),
                       const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -69,7 +78,7 @@ class AnalyticsTrendChart extends StatelessWidget {
                           radius: 5,
                           color: LuminaColors.accent,
                           strokeWidth: 2,
-                          strokeColor: Colors.white,
+                          strokeColor: palette.surface,
                         );
                       },
                     ),
@@ -97,8 +106,8 @@ class AnalyticsTrendChart extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         value.toInt().toString(),
-                        style: const TextStyle(
-                          color: LuminaColors.textSecondary,
+                        style: TextStyle(
+                          color: palette.textSecondary,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
@@ -116,6 +125,9 @@ class AnalyticsTrendChart extends StatelessWidget {
                     .toList(),
                 isCurved: true,
                 curveSmoothness: 0.25,
+                // Days without spending are 0: keep the curve from dipping
+                // below zero between them.
+                preventCurveOverShooting: true,
                 color: LuminaColors.accent,
                 barWidth: 3.5,
                 isStrokeCapRound: true,

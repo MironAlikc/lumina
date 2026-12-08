@@ -1,44 +1,39 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive/hive.dart';
-import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/core/enums/app_currency.dart';
+import 'package:lumina/features/settings/domain/usecases/settings_usecases.dart';
 
 class CurrencyCubit extends Cubit<AppCurrency> {
-  static const currencyKey = 'selected_currency';
+  CurrencyCubit({
+    GetSettingsUseCase? getSettings,
+    SaveCurrencyUseCase? saveCurrency,
+  })  : _getSettings = getSettings,
+        _saveCurrency = saveCurrency,
+        super(AppCurrency.uah);
 
-  CurrencyCubit() : super(AppCurrency.uah);
+  final GetSettingsUseCase? _getSettings;
+  final SaveCurrencyUseCase? _saveCurrency;
 
-  /// Вызывается при запуске приложения для гидратации сохранённой валюты
   Future<void> hydrate() async {
     try {
-      final box = await _settingsBox();
-      final saved = box.get(currencyKey);
-      final currency = AppCurrency.fromStored(saved is String ? saved : null);
-      if (currency != state) {
-        emit(currency);
+      final useCase = _getSettings;
+      if (useCase == null) return;
+      final settings = await useCase();
+      if (settings.currency != state) {
+        emit(settings.currency);
       }
     } catch (e, st) {
       debugPrint('Error hydrating currency settings: $e\n$st');
     }
   }
 
-  /// Изменение текущей валюты с сохранением в Hive
   Future<void> changeCurrency(AppCurrency currency) async {
     if (currency == state) return;
     try {
-      final box = await _settingsBox();
-      await box.put(currencyKey, currency.name);
+      await _saveCurrency?.call(currency);
       emit(currency);
     } catch (e, st) {
       debugPrint('Error saving currency setting: $e\n$st');
     }
-  }
-
-  Future<Box<dynamic>> _settingsBox() async {
-    if (Hive.isBoxOpen(HiveClient.settingsBox)) {
-      return Hive.box(HiveClient.settingsBox);
-    }
-    return Hive.openBox(HiveClient.settingsBox);
   }
 }

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/core/utils/money.dart';
+import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 import 'package:lumina/l10n/app_localizations.dart';
-import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 
 class BudgetLimitSlider extends StatelessWidget {
   const BudgetLimitSlider({super.key, required this.state});
@@ -18,23 +18,25 @@ class BudgetLimitSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final whole = NumberFormat.decimalPattern(locale)
-      ..maximumFractionDigits = 0;
     final symbol = context.watch<CurrencyCubit>().state.symbol;
     final limit = state.budgetLimit.clamp(0, 100000).toDouble();
-    final label = limit == 0
-        ? loc.limitNotSet
-        : '${whole.format(limit)} $symbol';
+    final label =
+        limit == 0 ? loc.limitNotSet : Money.format(limit, locale, symbol: symbol);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: EdgeInsets.all(LuminaDimensions.paddingL),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: surfaceColor,
         borderRadius: LuminaDimensions.borderRadiusLarge,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.03),
             blurRadius: 10,
           ),
         ],
@@ -44,10 +46,7 @@ class BudgetLimitSlider extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                loc.monthlyLimit,
-                style: const TextStyle(color: LuminaColors.textMain),
-              ),
+              Text(loc.monthlyLimit, style: TextStyle(color: mainText)),
               Text(
                 label,
                 style: const TextStyle(

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
-import 'package:lumina/features/transactions/presentation/widgets/transaction_tile.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
+import 'package:lumina/features/transactions/presentation/widgets/transaction_tile.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class GroupedTransactionsList extends StatelessWidget {
@@ -19,34 +21,31 @@ class GroupedTransactionsList extends StatelessWidget {
   final String currencySymbol;
 
   CustomCategory? _findCategory(HistoryExpenseModel record) {
-    for (final cat in categories) {
-      if (record.categoryId.isNotEmpty && record.categoryId == cat.id) {
-        return cat;
+    if (record.categoryId.isNotEmpty) {
+      for (final cat in categories) {
+        if (record.categoryId == cat.id) return cat;
       }
     }
-    final name = (record.categoryName ?? record.productName)
-        .trim()
-        .toLowerCase();
+    final name =
+        (record.categoryName ?? record.productName).trim().toLowerCase();
     if (name.isEmpty) return null;
     for (final cat in categories) {
-      if (cat.name.toLowerCase() == name) return cat;
-      if (cat.id == 'cat_food' && (name == 'food' || name == 'food & drinks')) {
-        return cat;
-      }
-      if (cat.id == 'cat_transport' && name == 'transport') return cat;
-      if (cat.id == 'cat_shopping' && name == 'shopping') return cat;
-      if (cat.id == 'cat_entertainment' && name == 'entertainment') {
-        return cat;
-      }
-      if (cat.id == 'cat_housing' && (name == 'housing' || name == 'home')) {
-        return cat;
-      }
-      if ((cat.id == 'cat_salary' || cat.id == 'cat_income') &&
-          (name == 'salary' || name == 'income')) {
-        return cat;
-      }
+      if (_matchesCategory(cat, name)) return cat;
     }
     return null;
+  }
+
+  bool _matchesCategory(CustomCategory cat, String needle) {
+    if (cat.name.toLowerCase() == needle) return true;
+    return switch (cat.id) {
+      'cat_food' => needle == 'food' || needle == 'food & drinks',
+      'cat_transport' => needle == 'transport',
+      'cat_shopping' => needle == 'shopping',
+      'cat_entertainment' => needle == 'entertainment',
+      'cat_housing' => needle == 'housing' || needle == 'home',
+      'cat_salary' || 'cat_income' => needle == 'salary' || needle == 'income',
+      _ => false,
+    };
   }
 
   String _headerFor(DateTime date, BuildContext context) {
@@ -68,6 +67,11 @@ class GroupedTransactionsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     if (records.isEmpty) {
       return SliverToBoxAdapter(
@@ -75,16 +79,16 @@ class GroupedTransactionsList extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: surfaceColor,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: LuminaTheme.premiumShadow,
+            boxShadow: isDark ? const [] : LuminaTheme.premiumShadow,
           ),
           child: Center(
             child: Text(
               loc.noExpensesForMonth,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: LuminaTheme.subTitleColor,
+                color: secondaryText,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -111,19 +115,52 @@ class GroupedTransactionsList extends StatelessWidget {
         final day = days[index];
         final dayTransactions = grouped[day]!;
 
+        // Net of the day; transfers move money between own accounts and
+        // do not change it.
+        var dayNet = 0.0;
+        for (final tx in dayTransactions) {
+          if (tx.type == TransactionType.income) {
+            dayNet += tx.price;
+          } else if (tx.type == TransactionType.expense) {
+            dayNet -= tx.price;
+          }
+        }
+        dayNet = Money.round2(dayNet);
+        final locale = Localizations.localeOf(context).toString();
+        final dayNetText = dayNet == 0
+            ? ''
+            : '${dayNet > 0 ? '+' : '−'}'
+                '${Money.format(dayNet.abs(), locale, symbol: currencySymbol)}';
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              child: Text(
-                _headerFor(day, context),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: LuminaTheme.subTitleColor,
-                  letterSpacing: 0.4,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _headerFor(day, context),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: secondaryText,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                  if (dayNetText.isNotEmpty)
+                    Text(
+                      dayNetText,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: dayNet > 0 ? LuminaColors.success : secondaryText,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
               ),
             ),
             ...dayTransactions.map(

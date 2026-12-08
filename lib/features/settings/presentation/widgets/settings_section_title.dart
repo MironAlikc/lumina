@@ -8,14 +8,17 @@ class SettingsSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,
-          color: LuminaColors.textMain,
+          color: mainText,
         ),
       ),
     );

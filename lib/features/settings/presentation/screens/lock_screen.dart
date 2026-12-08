@@ -23,8 +23,6 @@ class _LockScreenState extends State<LockScreen> {
   @override
   void initState() {
     super.initState();
-    // Небольшая пауза, чтобы системный запрос не мигал во время анимации
-    // появления. Таймер отменяется в dispose.
     _autoStart = Timer(const Duration(milliseconds: 350), _authenticate);
   }
 
@@ -39,19 +37,32 @@ class _LockScreenState extends State<LockScreen> {
     final reason = AppLocalizations.of(context)!.unlockReason;
     setState(() => _authenticating = true);
 
-    final success = await BiometricService.authenticate(reason);
-
-    if (!mounted) return;
-    setState(() => _authenticating = false);
-    if (success) widget.onAuthenticated();
+    try {
+      final success = await BiometricService.authenticate(reason);
+      if (!mounted) return;
+      if (success) widget.onAuthenticated();
+    } finally {
+      if (mounted) setState(() => _authenticating = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final badgeColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.cardMint;
+    final badgeBorder =
+        isDark ? LuminaColors.darkBorder : LuminaColors.cardMintBorder;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -62,13 +73,10 @@ class _LockScreenState extends State<LockScreen> {
                 Container(
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: LuminaColors.cardMint,
+                    color: badgeColor,
                     shape: BoxShape.circle,
-                    boxShadow: LuminaTheme.premiumShadow,
-                    border: Border.all(
-                      color: LuminaColors.cardMintBorder,
-                      width: 2,
-                    ),
+                    boxShadow: isDark ? const [] : LuminaTheme.premiumShadow,
+                    border: Border.all(color: badgeBorder, width: 2),
                   ),
                   child: const Icon(
                     Icons.lock_rounded,
@@ -79,10 +87,10 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: 28),
                 Text(
                   loc.appName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -90,10 +98,10 @@ class _LockScreenState extends State<LockScreen> {
                 Text(
                   loc.unlockReason,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: LuminaColors.textSecondary,
+                    color: secondaryText,
                   ),
                 ),
                 const SizedBox(height: 56),
@@ -124,10 +132,10 @@ class _LockScreenState extends State<LockScreen> {
                   const SizedBox(height: 20),
                   TextButton(
                     onPressed: widget.onAuthenticated,
-                    child: const Text(
+                    child: Text(
                       '🔓 Bypass (Debug Only)',
                       style: TextStyle(
-                        color: LuminaColors.textSecondary,
+                        color: secondaryText,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),

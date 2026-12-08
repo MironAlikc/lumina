@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lumina/core/constants/app_tabs.dart';
@@ -5,9 +7,6 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
-/// Нижняя панель. Позиционирует её родитель (MainShellScreen).
-/// Размытие фона убрано: при прозрачности 0.9 оно почти не видно, зато
-/// нагружает GPU на слабых устройствах.
 class LuminaNavBarWidget extends StatelessWidget {
   const LuminaNavBarWidget({
     super.key,
@@ -23,44 +22,78 @@ class LuminaNavBarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: LuminaColors.cardMint.withValues(alpha: 0.97),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(
-          color: LuminaColors.cardMintBorder.withValues(alpha: 0.8),
-        ),
-        boxShadow: LuminaTheme.premiumShadow,
-      ),
-      child: SizedBox(
-        height: 64,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _NavBarItem(
-              tab: AppTab.dashboard,
-              icon: Icons.grid_view_rounded,
-              tooltip: loc.pureBalance,
-              activeTab: activeTab,
-              onSelected: onTabSelected,
+    final radius = BorderRadius.circular(32);
+    final barColor = isDark
+        ? LuminaColors.darkSurface.withValues(alpha: 0.99)
+        : LuminaColors.cardMint.withValues(alpha: 0.99);
+    final borderColor = isDark
+        ? LuminaColors.darkBorder.withValues(alpha: 0.95)
+        : LuminaColors.cardMintBorder.withValues(alpha: 0.9);
+    final inactiveIconColor =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: barColor,
+            borderRadius: radius,
+            border: Border.all(color: borderColor),
+            boxShadow: isDark
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : LuminaTheme.premiumShadow,
+          ),
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _NavBarItem(
+                  tab: AppTab.dashboard,
+                  icon: Icons.grid_view_rounded,
+                  tooltip: loc.navHome,
+                  activeTab: activeTab,
+                  inactiveColor: inactiveIconColor,
+                  onSelected: onTabSelected,
+                ),
+                _NavBarItem(
+                  tab: AppTab.analytics,
+                  icon: Icons.analytics_outlined,
+                  tooltip: loc.navAnalytics,
+                  activeTab: activeTab,
+                  inactiveColor: inactiveIconColor,
+                  onSelected: onTabSelected,
+                ),
+                _AddButton(onTap: onAddPressed, tooltip: loc.create),
+                _NavBarItem(
+                  tab: AppTab.history,
+                  icon: Icons.receipt_long_rounded,
+                  tooltip: loc.history,
+                  activeTab: activeTab,
+                  inactiveColor: inactiveIconColor,
+                  onSelected: onTabSelected,
+                ),
+                _NavBarItem(
+                  tab: AppTab.settings,
+                  icon: Icons.settings_rounded,
+                  tooltip: loc.settingsTitle,
+                  activeTab: activeTab,
+                  inactiveColor: inactiveIconColor,
+                  onSelected: onTabSelected,
+                ),
+              ],
             ),
-            _NavBarItem(
-              tab: AppTab.analytics,
-              icon: Icons.analytics_outlined,
-              tooltip: loc.expenses,
-              activeTab: activeTab,
-              onSelected: onTabSelected,
-            ),
-            _AddButton(onTap: onAddPressed, tooltip: loc.create),
-            _NavBarItem(
-              tab: AppTab.settings,
-              icon: Icons.settings_rounded,
-              tooltip: loc.settingsTitle,
-              activeTab: activeTab,
-              onSelected: onTabSelected,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -73,6 +106,7 @@ class _NavBarItem extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.activeTab,
+    required this.inactiveColor,
     required this.onSelected,
   });
 
@@ -80,17 +114,17 @@ class _NavBarItem extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final AppTab activeTab;
+  final Color inactiveColor;
   final ValueChanged<AppTab> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final isActive = activeTab == tab;
 
-    // isSelected передаёт состояние «выбрано» экранным дикторам.
     return IconButton(
       tooltip: tooltip,
       isSelected: isActive,
-      icon: Icon(icon, size: 22, color: LuminaColors.textSecondary),
+      icon: Icon(icon, size: 22, color: inactiveColor),
       selectedIcon: Icon(icon, size: 22, color: LuminaColors.accent),
       onPressed: () {
         HapticFeedback.lightImpact();

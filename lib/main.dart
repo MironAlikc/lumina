@@ -6,12 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lumina/app.dart';
+import 'package:lumina/core/database/data_migrations.dart';
 import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/services/notification_service.dart';
 import 'package:lumina/core/services/sync_service.dart';
+import 'package:lumina/features/onboarding/data/onboarding_store.dart';
+import 'package:lumina/features/pro/data/pro_service.dart';
+import 'package:lumina/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:lumina/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/settings/presentation/cubits/language_cubit.dart';
+import 'package:lumina/features/settings/presentation/cubits/theme_cubit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -21,8 +27,6 @@ Future<void> main() async {
   await _start();
 }
 
-/// Запускает приложение. При критической ошибке инициализации показывает
-/// экран с кнопкой «Повторить» вместо белого экрана.
 Future<void> _start() async {
   try {
     runApp(await _bootstrap());
@@ -67,20 +71,46 @@ Future<Widget> _bootstrap() async {
     HiveClient().init(),
   ]);
 
+  await DataMigrations.run();
+  await OnboardingStore.skipForExistingUsers();
+
   await sl.reset();
   await initDependencies();
+  // Never blocks startup: without a key or network the app runs as free.
+  await sl<ProService>().init();
 
-  final languageCubit = LanguageCubit();
-  final currencyCubit = CurrencyCubit();
-  await Future.wait([languageCubit.hydrate(), currencyCubit.hydrate()]);
+  // Without the use cases these cubits neither load nor save the choice,
+  // so language and currency would reset on every launch.
+  final settingsRepository = SettingsRepositoryImpl();
+  final getSettings = GetSettingsUseCase(settingsRepository);
+  final languageCubit = LanguageCubit(
+    getSettings: getSettings,
+    saveLanguage: SaveLanguageUseCase(settingsRepository),
+  );
+  final currencyCubit = CurrencyCubit(
+    getSettings: getSettings,
+    saveCurrency: SaveCurrencyUseCase(settingsRepository),
+  );
+  final themeCubit = ThemeCubit(
+    getSettings: getSettings,
+    saveThemeMode: SaveThemeModeUseCase(settingsRepository),
+  );
+  await Future.wait([
+    languageCubit.hydrate(),
+    currencyCubit.hydrate(),
+    themeCubit.hydrate(),
+  ]);
 
   await _initSupabase();
   await _initNotifications();
 
-  // Инициализация сервиса фоновой синхронизации
   SyncService.init();
 
-  return LuminaApp(languageCubit: languageCubit, currencyCubit: currencyCubit);
+  return LuminaApp(
+    languageCubit: languageCubit,
+    currencyCubit: currencyCubit,
+    themeCubit: themeCubit,
+  );
 }
 
 Future<void> _initSupabase() async {

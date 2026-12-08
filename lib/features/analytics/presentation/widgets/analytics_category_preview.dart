@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_palette.dart';
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -22,12 +22,11 @@ class AnalyticsCategoryPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final whole = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toString(),
-    )..maximumFractionDigits = 0;
+    final locale = Localizations.localeOf(context).toString();
+    final palette = context.palette;
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: palette.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
@@ -50,10 +49,10 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                 Expanded(
                   child: Text(
                     slice.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: LuminaColors.textMain,
+                      color: palette.textMain,
                     ),
                   ),
                 ),
@@ -69,9 +68,9 @@ class AnalyticsCategoryPreview extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               loc.topTransactions,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: LuminaColors.textSecondary,
+                color: palette.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -81,7 +80,7 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   loc.noExpensesForPeriod,
-                  style: const TextStyle(color: LuminaColors.textSecondary),
+                  style: TextStyle(color: palette.textSecondary),
                 ),
               )
             else
@@ -95,18 +94,18 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                           t.productName.isNotEmpty ? t.productName : slice.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: LuminaColors.textMain,
+                            color: palette.textMain,
                           ),
                         ),
                       ),
                       Text(
-                        '${whole.format(t.price)} $currencySymbol',
-                        style: const TextStyle(
+                        Money.format(t.price, locale, symbol: currencySymbol),
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: LuminaColors.textMain,
+                          color: palette.textMain,
                         ),
                       ),
                     ],
@@ -122,7 +121,7 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                   onViewAll();
                 },
                 style: TextButton.styleFrom(
-                  backgroundColor: LuminaColors.cardMint,
+                  backgroundColor: palette.cardMint,
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -130,8 +129,8 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                 ),
                 child: Text(
                   loc.seeAll,
-                  style: const TextStyle(
-                    color: LuminaColors.accentDeep,
+                  style: TextStyle(
+                    color: palette.onMint,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

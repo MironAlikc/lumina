@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/l10n/app_localizations.dart';
 
 class ColorGrid extends StatelessWidget {
+  const ColorGrid({
+    super.key,
+    required this.selectedColor,
+    required this.onChanged,
+  });
+
   final int selectedColor;
   final ValueChanged<int> onChanged;
 
@@ -20,23 +27,24 @@ class ColorGrid extends StatelessWidget {
     0xFFF59E0B,
   ];
 
-  const ColorGrid({
-    super.key,
-    required this.selectedColor,
-    required this.onChanged,
-  });
-
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    final selectedRingColor =
+        isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'ЦВЕТ КАТЕГОРИИ',
+        Text(
+          loc.colorLabel.toUpperCase(),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: LuminaColors.textSecondary,
+            color: secondaryText,
             letterSpacing: 0.5,
           ),
         ),
@@ -51,28 +59,26 @@ class ColorGrid extends StatelessWidget {
           ),
           itemCount: _colors.length,
           itemBuilder: (_, i) {
-            final isSelected = _colors[i] == selectedColor;
+            final colorValue = _colors[i];
+            final isSelected = colorValue == selectedColor;
             return GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
-                onChanged(_colors[i]);
+                onChanged(colorValue);
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 decoration: BoxDecoration(
-                  color: Color(_colors[i]),
+                  color: Color(colorValue),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected
-                        ? LuminaColors.textMain
-                        : Colors.transparent,
+                    color: isSelected ? selectedRingColor : Colors.transparent,
                     width: 2.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Color(
-                        _colors[i],
-                      ).withValues(alpha: isSelected ? 0.4 : 0.15),
+                      color: Color(colorValue)
+                          .withValues(alpha: isSelected ? 0.45 : 0.18),
                       blurRadius: isSelected ? 8 : 4,
                       offset: const Offset(0, 2),
                     ),

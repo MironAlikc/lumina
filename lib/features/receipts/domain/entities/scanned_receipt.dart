@@ -14,8 +14,6 @@ class ScannedLine {
   final String name;
   final double price;
   final String? barcode;
-
-  /// Подсказка категории. null: определить не удалось.
   final String? suggestedCategoryId;
 
   double get amount => price;
@@ -33,6 +31,19 @@ class ScannedLine {
       suggestedCategoryId: suggestedCategoryId ?? this.suggestedCategoryId,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ScannedLine &&
+        other.name == name &&
+        other.price == price &&
+        other.barcode == barcode &&
+        other.suggestedCategoryId == suggestedCategoryId;
+  }
+
+  @override
+  int get hashCode => Object.hash(name, price, barcode, suggestedCategoryId);
 }
 
 @immutable
@@ -53,7 +64,6 @@ class ScannedReceipt {
   final double? total;
   final List<ScannedLine> lines;
 
-  /// Итог чека; если он не распознан, сумма позиций (с округлением до копеек).
   double get amount {
     final t = total;
     if (t != null && t > 0) return t;
@@ -78,4 +88,26 @@ class ScannedReceipt {
       lines: lines ?? this.lines,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ScannedReceipt &&
+        other.rawText == rawText &&
+        other.date == date &&
+        other.source == source &&
+        other.merchant == merchant &&
+        other.total == total &&
+        listEquals(other.lines, lines);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        rawText,
+        date,
+        source,
+        merchant,
+        total,
+        Object.hashAll(lines),
+      );
 }

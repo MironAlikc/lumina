@@ -8,9 +8,15 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_cubit.dart';
+import 'package:lumina/features/budgets/presentation/cubits/budgets_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
+import 'package:lumina/features/goals/presentation/cubits/goals_cubit.dart';
+import 'package:lumina/features/pro/data/pro_service.dart';
+import 'package:lumina/features/pro/presentation/pro_cubit.dart';
+import 'package:lumina/features/recurring/presentation/cubits/recurring_cubit.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/settings/presentation/cubits/language_cubit.dart';
+import 'package:lumina/features/settings/presentation/cubits/theme_cubit.dart';
 import 'package:lumina/features/settings/presentation/screens/lock_screen.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -20,10 +26,12 @@ class LuminaApp extends StatelessWidget {
     super.key,
     required this.languageCubit,
     required this.currencyCubit,
+    required this.themeCubit,
   });
 
   final LanguageCubit languageCubit;
   final CurrencyCubit currencyCubit;
+  final ThemeCubit themeCubit;
 
   @override
   Widget build(BuildContext context) {
@@ -31,15 +39,22 @@ class LuminaApp extends StatelessWidget {
       providers: [
         BlocProvider<LanguageCubit>.value(value: languageCubit),
         BlocProvider<CurrencyCubit>.value(value: currencyCubit),
-        // Синглтоны из GetIt: .value, чтобы провайдер их не закрывал.
+        BlocProvider<ThemeCubit>.value(value: themeCubit),
         BlocProvider<AccountCubit>.value(value: sl<AccountCubit>()),
         BlocProvider<HistoryCubit>.value(value: sl<HistoryCubit>()),
         BlocProvider<CategoriesCubit>.value(value: sl<CategoriesCubit>()),
         BlocProvider<AnalyticsCubit>(create: (_) => sl<AnalyticsCubit>()),
+        BlocProvider<BudgetsCubit>(create: (_) => sl<BudgetsCubit>()),
+        BlocProvider<GoalsCubit>(create: (_) => sl<GoalsCubit>()),
+        BlocProvider<RecurringCubit>(create: (_) => sl<RecurringCubit>()),
+        BlocProvider<ProCubit>(
+          create: (_) => ProCubit(sl<ProService>()),
+          lazy: false,
+        ),
       ],
       child: BlocBuilder<LanguageCubit, Locale>(
-        builder: (context, locale) {
-          return MaterialApp.router(
+        builder: (context, locale) => BlocBuilder<ThemeCubit, ThemeMode>(
+          builder: (context, themeMode) => MaterialApp.router(
             routerConfig: appRouter,
             onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
             debugShowCheckedModeBanner: false,
@@ -47,6 +62,8 @@ class LuminaApp extends StatelessWidget {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             theme: LuminaTheme.lightTheme,
+            darkTheme: LuminaTheme.darkTheme,
+            themeMode: themeMode,
             builder: (context, child) {
               return MediaQuery.withClampedTextScaling(
                 minScaleFactor: 0.85,
@@ -54,15 +71,13 @@ class LuminaApp extends StatelessWidget {
                 child: _LockGate(child: child ?? const SizedBox.shrink()),
               );
             },
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Блокировка приложения. Приложение остаётся в дереве (Offstage), поэтому
-/// после разблокировки навигация и введённые данные не теряются.
 class _LockGate extends StatefulWidget {
   const _LockGate({required this.child});
 
@@ -93,7 +108,6 @@ class _LockGateState extends State<_LockGate> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Без биометрии и экрана блокировки войти было бы невозможно.
   Future<void> _verifySupport() async {
     final supported = await BiometricService.isSupported();
     if (!supported && mounted) setState(() => _locked = false);
@@ -108,7 +122,6 @@ class _LockGateState extends State<_LockGate> with WidgetsBindingObserver {
 
     switch (state) {
       case AppLifecycleState.inactive:
-        // Закрываем содержимое в списке недавних приложений.
         if (!_locked) setState(() => _covered = true);
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
@@ -156,13 +169,16 @@ class _PrivacyCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: LuminaColors.background,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ColoredBox(
+      color: isDark ? LuminaColors.darkBackground : LuminaColors.background,
       child: Center(
         child: Icon(
           Icons.lock_rounded,
           size: 48,
-          color: LuminaColors.textSecondary,
+          color: isDark
+              ? LuminaColors.darkTextSecondary
+              : LuminaColors.textSecondary,
         ),
       ),
     );

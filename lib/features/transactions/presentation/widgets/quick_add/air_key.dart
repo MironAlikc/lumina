@@ -1,26 +1,40 @@
 import 'package:flutter/material.dart';
-import 'package:lumina/core/theme/lumina_theme.dart';
+import 'package:lumina/core/theme/lumina_colors.dart';
 
 class AirKey extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
+  const AirKey({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.displayLabel,
+    this.onLongPress,
+  });
 
-  const AirKey({super.key, required this.label, required this.onTap});
+  /// Value sent to the input logic ('0'–'9', '.', '⌫').
+  final String label;
+
+  /// What the user sees, e.g. ',' for the decimal key in ru/uk.
+  final String? displayLabel;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    final bool isDeleteKey = label == '⌫';
-    final bool isDotKey = label == '.';
+    final isDeleteKey = label == '⌫';
+    final isDotKey = label == '.';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Цветовая схема
-    final Color bgColor = isDeleteKey
-        ? const Color(0xFFFFF1F2)
-        : const Color(0xFFF8FAFC);
-    final Color iconColor = isDeleteKey
-        ? const Color(0xFFEF4444)
-        : LuminaTheme.textColor;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final bgColor = isDeleteKey
+        ? (isDark ? const Color(0xFF3B1A20) : const Color(0xFFFFF1F2))
+        : (isDark ? LuminaColors.darkInputFill : const Color(0xFFF8FAFC));
+    final iconColor = isDeleteKey ? LuminaColors.error : mainText;
 
-    return Center(
+    return Semantics(
+      button: true,
+      label: displayLabel ?? label,
+      excludeSemantics: true,
+      child: Center(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         width: 66,
@@ -29,20 +43,19 @@ class AirKey extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           color: bgColor,
           boxShadow: [
-            // Тень для неоморфизма (справа-снизу)
             BoxShadow(
               color: isDeleteKey
-                  ? const Color(0xFFFCA5A5).withValues(alpha: 0.18)
-                  : const Color(0xFF1E293B).withValues(alpha: 0.09),
+                  ? LuminaColors.error.withValues(alpha: 0.16)
+                  : Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
               blurRadius: 10,
-              offset: const Offset(4, 5),
+              offset: const Offset(3, 4),
             ),
-            // Светлый блик (слева-сверху)
-            const BoxShadow(
-              color: Colors.white,
-              blurRadius: 6,
-              offset: Offset(-3, -3),
-            ),
+            if (!isDark)
+              const BoxShadow(
+                color: Colors.white,
+                blurRadius: 6,
+                offset: Offset(-3, -3),
+              ),
           ],
         ),
         child: Material(
@@ -50,19 +63,20 @@ class AirKey extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
+            onLongPress: onLongPress,
             splashColor: isDeleteKey
-                ? const Color(0xFFFFE4E6)
-                : const Color(0xFFE2E8F0),
+                ? LuminaColors.error.withValues(alpha: 0.15)
+                : LuminaColors.primary.withValues(alpha: 0.12),
             highlightColor: Colors.transparent,
             child: Center(
               child: isDeleteKey
                   ? const Icon(
                       Icons.backspace_rounded,
-                      color: Color(0xFFEF4444),
+                      color: LuminaColors.error,
                       size: 22,
                     )
                   : Text(
-                      label,
+                      displayLabel ?? label,
                       style: TextStyle(
                         fontSize: isDotKey ? 28 : 24,
                         fontWeight: FontWeight.w600,
@@ -72,6 +86,7 @@ class AirKey extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

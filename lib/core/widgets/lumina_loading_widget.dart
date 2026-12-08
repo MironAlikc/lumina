@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lumina/core/theme/lumina_colors.dart';
 
-/// Скелетон списка. Анимация отключается, если пользователь
-/// включил «уменьшить движение».
 class LuminaLoadingWidget extends StatefulWidget {
   const LuminaLoadingWidget({super.key});
 
@@ -21,7 +20,7 @@ class _LuminaLoadingWidgetState extends State<LuminaLoadingWidget>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     );
-    _opacity = Tween<double>(begin: 0.4, end: 0.9).animate(_controller);
+    _opacity = Tween<double>(begin: 0.45, end: 0.92).animate(_controller);
   }
 
   @override
@@ -44,6 +43,11 @@ class _LuminaLoadingWidgetState extends State<LuminaLoadingWidget>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final boneColor =
+        isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
+
     return RepaintBoundary(
       child: FadeTransition(
         opacity: _opacity,
@@ -51,7 +55,10 @@ class _LuminaLoadingWidgetState extends State<LuminaLoadingWidget>
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           itemCount: 6,
-          itemBuilder: (_, __) => const _SkeletonRow(),
+          itemBuilder: (_, __) => _SkeletonRow(
+            cardColor: cardColor,
+            boneColor: boneColor,
+          ),
         ),
       ),
     );
@@ -59,41 +66,49 @@ class _LuminaLoadingWidgetState extends State<LuminaLoadingWidget>
 }
 
 class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow();
+  const _SkeletonRow({
+    required this.cardColor,
+    required this.boneColor,
+  });
 
-  static const _bone = BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.all(Radius.circular(4)),
-  );
+  final Color cardColor;
+  final Color boneColor;
 
   @override
   Widget build(BuildContext context) {
+    final boneDecoration = BoxDecoration(
+      color: boneColor,
+      borderRadius: const BorderRadius.all(Radius.circular(6)),
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       height: 72,
-      decoration: const BoxDecoration(
-        color: Color(0x0F000000),
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Padding(
-            padding: EdgeInsets.all(16),
-            child: CircleAvatar(backgroundColor: Colors.white, radius: 20),
+            padding: const EdgeInsets.all(16),
+            child: CircleAvatar(backgroundColor: boneColor, radius: 20),
           ),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                  width: 120,
-                  height: 12,
-                  child: DecoratedBox(decoration: _bone)),
-              SizedBox(height: 8),
+                width: 120,
+                height: 12,
+                child: DecoratedBox(decoration: boneDecoration),
+              ),
+              const SizedBox(height: 8),
               SizedBox(
-                  width: 80,
-                  height: 10,
-                  child: DecoratedBox(decoration: _bone)),
+                width: 80,
+                height: 10,
+                child: DecoratedBox(decoration: boneDecoration),
+              ),
             ],
           ),
         ],

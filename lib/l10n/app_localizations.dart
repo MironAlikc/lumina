@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -691,7 +688,7 @@ abstract class AppLocalizations {
   /// No description provided for @insightTopSpend.
   ///
   /// In en, this message translates to:
-  /// **'🔥 You spend the most on «{category}» ({percent}% of expenses).'**
+  /// **'You spend the most on «{category}» ({percent}% of expenses).'**
   String insightTopSpend(String category, String percent);
 
   /// No description provided for @analyticsError.
@@ -745,7 +742,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No active goals yet.\nCreate a jar to start saving.'**
+  /// **'No active goals yet.\nSet a goal — a trip, a car, a safety cushion.'**
   String get goalsEmpty;
 
   /// No description provided for @goalsSaved.
@@ -775,7 +772,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalsCreateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create a savings jar'**
+  /// **'New goal'**
   String get goalsCreateTitle;
 
   /// No description provided for @goalsNameHint.
@@ -1293,6 +1290,708 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide balance'**
   String get hideBalance;
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'CATEGORY NAME'**
+  String get categoryName;
+
+  /// No description provided for @categoryNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get categoryNameHint;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get navAnalytics;
+
+  /// No description provided for @analyticsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an expense to see where your money goes'**
+  String get analyticsEmptyHint;
+
+  /// No description provided for @previousYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get previousYear;
+
+  /// No description provided for @nextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get nextYear;
+
+  /// No description provided for @totalOnAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Total balance'**
+  String get totalOnAccounts;
+
+  /// No description provided for @monthResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Month result'**
+  String get monthResult;
+
+  /// No description provided for @safeToSpendToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to spend today'**
+  String get safeToSpendToday;
+
+  /// No description provided for @spendingFasterThanPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re spending faster than planned'**
+  String get spendingFasterThanPlanned;
+
+  /// No description provided for @setLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a monthly limit to see how much you can spend each day'**
+  String get setLimitHint;
+
+  /// No description provided for @limitUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit is used up'**
+  String get limitUsedUp;
+
+  /// No description provided for @daysLeftInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day left} other{{count} days left}}'**
+  String daysLeftInMonth(int count);
+
+  /// No description provided for @limitLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left in the limit'**
+  String get limitLeft;
+
+  /// No description provided for @transactionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {details}'**
+  String transactionAdded(String details);
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupTitle;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or restore all your data'**
+  String get backupSubtitle;
+
+  /// No description provided for @backupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create backup'**
+  String get backupCreate;
+
+  /// No description provided for @backupCreateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A file with all transactions, accounts and settings'**
+  String get backupCreateHint;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from file'**
+  String get backupRestore;
+
+  /// No description provided for @backupRestoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the data on this device'**
+  String get backupRestoreHint;
+
+  /// No description provided for @backupUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back data from before restore'**
+  String get backupUndo;
+
+  /// No description provided for @backupRestoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all data?'**
+  String get backupRestoreConfirmTitle;
+
+  /// No description provided for @backupRestoreConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get backupRestoreConfirmAction;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Data restored'**
+  String get backupRestored;
+
+  /// No description provided for @backupUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous data is back'**
+  String get backupUndone;
+
+  /// No description provided for @backupInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a Lumina backup or the file is damaged'**
+  String get backupInvalidFile;
+
+  /// No description provided for @backupNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer Lumina. Please update the app'**
+  String get backupNewerVersion;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again'**
+  String get backupFailed;
+
+  /// No description provided for @backupRestoreConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}, transactions: {count}. Current data will be replaced. We keep a copy of it, so you can undo this.'**
+  String backupRestoreConfirmBody(String date, String count);
+
+  /// No description provided for @analyticsSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get analyticsSpent;
+
+  /// No description provided for @analyticsPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get analyticsPerDay;
+
+  /// No description provided for @analyticsVsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get analyticsVsLastMonth;
+
+  /// No description provided for @insightCategoryGrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending on «{category}» is up {percent}% vs last month.'**
+  String insightCategoryGrew(String category, String percent);
+
+  /// No description provided for @insightCategoryDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice: {percent}% less on «{category}» than last month.'**
+  String insightCategoryDropped(String category, String percent);
+
+  /// No description provided for @budgetAlertMonthlyReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit is used up'**
+  String get budgetAlertMonthlyReached;
+
+  /// No description provided for @budgetAlertMonthlyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the monthly limit used'**
+  String budgetAlertMonthlyWarning(String percent);
+
+  /// No description provided for @budgetAlertCategoryWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'«{category}»: {percent}% of the budget used'**
+  String budgetAlertCategoryWarning(String category, String percent);
+
+  /// No description provided for @budgetAlertCategoryReached.
+  ///
+  /// In en, this message translates to:
+  /// **'«{category}»: budget is used up'**
+  String budgetAlertCategoryReached(String category);
+
+  /// No description provided for @onbWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, under control'**
+  String get onbWelcomeTitle;
+
+  /// No description provided for @onbWelcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lumina shows how much you can spend each day. No spreadsheets, no complex setup.'**
+  String get onbWelcomeSubtitle;
+
+  /// No description provided for @onbFeatureDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily allowance right on the home screen'**
+  String get onbFeatureDaily;
+
+  /// No description provided for @onbFeatureFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an expense in 3 seconds'**
+  String get onbFeatureFast;
+
+  /// No description provided for @onbFeaturePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data stays on this device, backup in one tap'**
+  String get onbFeaturePrivate;
+
+  /// No description provided for @onbStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get onbStart;
+
+  /// No description provided for @onbNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onbNext;
+
+  /// No description provided for @onbSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// No description provided for @onbBalanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much money do you have now?'**
+  String get onbBalanceTitle;
+
+  /// No description provided for @onbBalanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your balances, Lumina will keep track from here. You can change this later.'**
+  String get onbBalanceSubtitle;
+
+  /// No description provided for @onbCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get onbCurrency;
+
+  /// No description provided for @accountNameCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get accountNameCard;
+
+  /// No description provided for @accountNameCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get accountNameCash;
+
+  /// No description provided for @onbLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much do you want to spend per month?'**
+  String get onbLimitTitle;
+
+  /// No description provided for @onbLimitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll show what you can spend each day and warn you if you speed up.'**
+  String get onbLimitSubtitle;
+
+  /// No description provided for @onbPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {amount} per day'**
+  String onbPerDay(String amount);
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @monoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank'**
+  String get monoTitle;
+
+  /// No description provided for @monoNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to import transactions automatically'**
+  String get monoNotConnected;
+
+  /// No description provided for @monoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Card transactions will appear in Lumina by themselves, no manual entry.'**
+  String get monoIntro;
+
+  /// No description provided for @monoStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open api.monobank.ua in a browser'**
+  String get monoStep1;
+
+  /// No description provided for @monoStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code with the Monobank app'**
+  String get monoStep2;
+
+  /// No description provided for @monoStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the token and paste it here'**
+  String get monoStep3;
+
+  /// No description provided for @monoTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get monoTokenHint;
+
+  /// No description provided for @monoPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get monoPaste;
+
+  /// No description provided for @monoConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get monoConnect;
+
+  /// No description provided for @monoSecurityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The token only lets the app read your statement — it cannot move money. It is kept in the phone’s secure storage.'**
+  String get monoSecurityNote;
+
+  /// No description provided for @monoChooseCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a card'**
+  String get monoChooseCard;
+
+  /// No description provided for @monoNoCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank has no cards in the selected currency'**
+  String get monoNoCards;
+
+  /// No description provided for @monoInvalidToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The token didn\'t work. Make sure you copied all of it'**
+  String get monoInvalidToken;
+
+  /// No description provided for @monoRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank allows one request per minute. Please try a bit later'**
+  String get monoRateLimited;
+
+  /// No description provided for @monoNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to Monobank. Check your internet'**
+  String get monoNetworkError;
+
+  /// No description provided for @monoSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get monoSyncNow;
+
+  /// No description provided for @monoNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get monoNeverSynced;
+
+  /// No description provided for @monoNothingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'No new transactions'**
+  String get monoNothingNew;
+
+  /// No description provided for @monoFirstSyncSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions will start loading automatically in a minute'**
+  String get monoFirstSyncSoon;
+
+  /// No description provided for @monoDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get monoDisconnect;
+
+  /// No description provided for @monoDisconnectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Monobank? Imported transactions and the account will stay.'**
+  String get monoDisconnectConfirm;
+
+  /// No description provided for @monoAutoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Also updates when you pull down the home screen.'**
+  String get monoAutoNote;
+
+  /// No description provided for @monoConnectedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: {card}'**
+  String monoConnectedAs(String card);
+
+  /// No description provided for @monoWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in {seconds} s'**
+  String monoWait(String seconds);
+
+  /// No description provided for @monoLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated: {time}'**
+  String monoLastSync(String time);
+
+  /// No description provided for @monoImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} transaction added} other{{count} transactions added}}'**
+  String monoImported(int count);
+
+  /// No description provided for @proTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lumina Pro'**
+  String get proTitle;
+
+  /// No description provided for @proSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let your finances run themselves'**
+  String get proSubtitle;
+
+  /// No description provided for @proFeatureMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank sync'**
+  String get proFeatureMono;
+
+  /// No description provided for @proFeatureMonoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Card transactions appear by themselves'**
+  String get proFeatureMonoHint;
+
+  /// No description provided for @proFeatureReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt scanner'**
+  String get proFeatureReceipts;
+
+  /// No description provided for @proFeatureReceiptsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a receipt — items are added for you'**
+  String get proFeatureReceiptsHint;
+
+  /// No description provided for @proFeatureBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Category budgets'**
+  String get proFeatureBudgets;
+
+  /// No description provided for @proFeatureBudgetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A limit for each category with alerts'**
+  String get proFeatureBudgetsHint;
+
+  /// No description provided for @proFeatureBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups and Excel export'**
+  String get proFeatureBackup;
+
+  /// No description provided for @proFeatureBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data, safe and portable'**
+  String get proFeatureBackupHint;
+
+  /// No description provided for @proMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get proMonthly;
+
+  /// No description provided for @proYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get proYearly;
+
+  /// No description provided for @proLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Forever'**
+  String get proLifetime;
+
+  /// No description provided for @proFreeTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial'**
+  String get proFreeTrial;
+
+  /// No description provided for @proContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get proContinue;
+
+  /// No description provided for @proRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get proRestore;
+
+  /// No description provided for @proRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored'**
+  String get proRestored;
+
+  /// No description provided for @proNothingToRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'No active purchases found'**
+  String get proNothingToRestore;
+
+  /// No description provided for @proActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro is active'**
+  String get proActive;
+
+  /// No description provided for @proActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for supporting Lumina!'**
+  String get proActiveHint;
+
+  /// No description provided for @proUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases are unavailable right now. Please try later'**
+  String get proUnavailable;
+
+  /// No description provided for @proPurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t complete the purchase. No money was charged'**
+  String get proPurchaseFailed;
+
+  /// No description provided for @proThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Pro is on'**
+  String get proThanks;
+
+  /// No description provided for @proLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions renew automatically. You can cancel anytime in your store settings.'**
+  String get proLegal;
+
+  /// No description provided for @proSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro'**
+  String get proSettingsTitle;
+
+  /// No description provided for @proSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank, receipts, budgets, backups'**
+  String get proSettingsHint;
+
+  /// No description provided for @proPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / month'**
+  String proPerMonth(String price);
+
+  /// No description provided for @proPerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / year'**
+  String proPerYear(String price);
+
+  /// No description provided for @proSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String proSave(String percent);
+
+  /// No description provided for @proYearlyMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'just {price} / month'**
+  String proYearlyMonthly(String price);
 }
 
 class _AppLocalizationsDelegate

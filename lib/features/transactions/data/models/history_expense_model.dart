@@ -92,12 +92,11 @@ class HistoryExpenseModel extends HiveObject {
       );
 
   factory HistoryExpenseModel.fromEntity(HistoryExpense entity) {
-    TransactionType parsedType = TransactionType.expense;
-    if (entity.type == 'income') {
-      parsedType = TransactionType.income;
-    } else if (entity.type == 'transfer') {
-      parsedType = TransactionType.transfer;
-    }
+    final parsedType = switch (entity.type) {
+      'income' => TransactionType.income,
+      'transfer' => TransactionType.transfer,
+      _ => TransactionType.expense,
+    };
 
     return HistoryExpenseModel(
       id: entity.id,
@@ -129,18 +128,22 @@ class HistoryExpenseModel extends HiveObject {
   }
 
   factory HistoryExpenseModel.fromSupabase(Map<String, dynamic> map) {
-    TransactionType parsedType = TransactionType.expense;
     final rawType = map['type'] as String?;
-    if (rawType == 'income') {
-      parsedType = TransactionType.income;
-    } else if (rawType == 'transfer') {
-      parsedType = TransactionType.transfer;
-    }
+    final parsedType = switch (rawType) {
+      'income' => TransactionType.income,
+      'transfer' => TransactionType.transfer,
+      _ => TransactionType.expense,
+    };
+
+    final rawDate = map['date'];
+    final parsedDate = rawDate is String
+        ? (DateTime.tryParse(rawDate) ?? DateTime.now())
+        : DateTime.now();
 
     return HistoryExpenseModel(
-      id: map['id'] as String,
-      date: DateTime.parse(map['date'] as String),
-      price: (map['price'] as num).toDouble(),
+      id: (map['id'] as String?) ?? '',
+      date: parsedDate,
+      price: (map['price'] as num?)?.toDouble() ?? 0.0,
       productName: (map['product_name'] as String?) ?? '',
       isSynced: true,
       categoryId: (map['category_id'] as String?) ?? 'cat_food',

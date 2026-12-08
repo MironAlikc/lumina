@@ -31,6 +31,9 @@ dependencies:
   http: ^1.2.2
   local_auth: ^2.3.0
   connectivity_plus: ^6.1.0
+  file_picker: 10.3.10  # 11.x needs AGP built-in Kotlin, which conflicts with share_plus 10
+  flutter_secure_storage: ^10.3.4
+  purchases_flutter: ^12.1.0
 
 dev_dependencies:
   flutter_test:
@@ -42,5 +45,3 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
-  config:
-    enable-swift-package-manager: false

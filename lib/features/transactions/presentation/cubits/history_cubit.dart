@@ -2,26 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive/hive.dart';
-import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
-import 'package:lumina/features/recurring/data/services/recurring_service.dart';
+import 'package:lumina/features/recurring/domain/repositories/recurring_repository.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
 import 'package:lumina/features/transactions/domain/repositories/history_repository.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 
 class HistoryCubit extends Cubit<HistoryState> {
-  HistoryCubit(this._repository, {AccountCubit? accountCubit})
-      : _accountCubit = accountCubit,
-        super(HistoryState()) {
+  HistoryCubit(
+    this._repository, {
+    AccountCubit? accountCubit,
+    IRecurringRepository? recurringRepository,
+  })  : _accountCubit = accountCubit,
+        _recurringRepository = recurringRepository,
+        super(HistoryState.initial()) {
     loadRecords();
   }
 
   final IHistoryRepository _repository;
   final AccountCubit? _accountCubit;
-
-  static const _budgetLimitKey = 'budget_limit';
+  final IRecurringRepository? _recurringRepository;
 
   static const _categoryAliases = <String, Set<String>>{
     'cat_food': {'food', 'food & drinks', 'еда и напитки', 'їжа та напої'},
@@ -36,27 +37,7 @@ class HistoryCubit extends Cubit<HistoryState> {
 
   bool _loading = false;
 
-  Box<dynamic> get _settings => Hive.box(HiveClient.settingsBox);
-
   static double _r2(double v) => (v * 100).round() / 100;
-
-  double _getStoredBudgetLimit() {
-    try {
-      final raw = _settings.get(_budgetLimitKey, defaultValue: 0.0);
-      return raw is num ? raw.toDouble() : 0.0;
-    } catch (e, st) {
-      debugPrint('budget_limit read failed: $e\n$st');
-      return 0.0;
-    }
-  }
-
-  Future<void> _saveBudgetLimitToStore(double limit) async {
-    try {
-      await _settings.put(_budgetLimitKey, limit);
-    } catch (e, st) {
-      debugPrint('budget_limit write failed: $e\n$st');
-    }
-  }
 
   Future<void> processRecurring() async {
     await _checkRecurringPayments();
@@ -69,8 +50,9 @@ class HistoryCubit extends Cubit<HistoryState> {
   }
 
   void refresh() => _refreshState();
+
   void updateBudgetLimit(double newLimit) {
-    unawaited(_saveBudgetLimitToStore(newLimit));
+    unawaited(_repository.saveBudgetLimit(newLimit));
     _recalculate(currentLimit: newLimit);
   }
 
@@ -104,7 +86,7 @@ class HistoryCubit extends Cubit<HistoryState> {
         state.selectedMonth,
         state.selectedYear,
         searchQuery: state.searchQuery,
-        currentLimit: _getStoredBudgetLimit(),
+        currentLimit: _repository.getBudgetLimit(),
       );
 
       await _syncOfflineRecords();
@@ -114,8 +96,11 @@ class HistoryCubit extends Cubit<HistoryState> {
   }
 
   Future<void> _checkRecurringPayments() async {
+    final recurring = _recurringRepository;
+    if (recurring == null) return;
+
     try {
-      await RecurringService.checkAndProcessRecurring((newRecordModel) async {
+      await recurring.checkAndProcessRecurring((newRecordModel) async {
         final entity = newRecordModel.toEntity();
         await _repository.saveExpense(entity);
 
@@ -326,16 +311,7 @@ class HistoryCubit extends Cubit<HistoryState> {
     final record = _repository.getById(id);
     if (record == null) return;
 
-    _calculateAndEmit(
-      state.allRecords.where((r) => r.id != id).toList(),
-      state.activeFilter,
-      state.dateFilter,
-      state.selectedCategoryKey,
-      state.selectedMonth,
-      state.selectedYear,
-      searchQuery: state.searchQuery,
-      currentLimit: state.budgetLimit,
-    );
+    await _repository.deleteExpense(id);
 
     if (record.accountId != null) {
       try {
@@ -343,25 +319,14 @@ class HistoryCubit extends Cubit<HistoryState> {
           HistoryExpenseModel.fromEntity(record),
         );
       } catch (e, st) {
-        debugPrint('removeRecord: balance rollback failed: $e\n$st');
+        debugPrint('removeRecord: balance rollback failed, restoring: $e\n$st');
+        await _repository.saveExpense(record);
         _refreshState();
         rethrow;
       }
     }
 
-    try {
-      await _repository.deleteExpense(id);
-    } catch (e, st) {
-      debugPrint('removeRecord: local delete failed: $e\n$st');
-      if (record.accountId != null) {
-        await _accountCubit?.processTransaction(
-          HistoryExpenseModel.fromEntity(record),
-        );
-      }
-      _refreshState();
-      rethrow;
-    }
-
+    _refreshState();
     unawaited(_repository.deleteFromCloud(id));
   }
 

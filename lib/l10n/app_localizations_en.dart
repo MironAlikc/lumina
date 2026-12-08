@@ -307,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightTopSpend(String category, String percent) {
-    return '🔥 You spend the most on «$category» ($percent% of expenses).';
+    return 'You spend the most on «$category» ($percent% of expenses).';
   }
 
   @override
@@ -340,7 +340,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalsEmpty =>
-      'No active goals yet.\nCreate a jar to start saving.';
+      'No active goals yet.\nSet a goal — a trip, a car, a safety cushion.';
 
   @override
   String goalsSaved(String amount) {
@@ -359,7 +359,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsNew => 'New goal';
 
   @override
-  String get goalsCreateTitle => 'Create a savings jar';
+  String get goalsCreateTitle => 'New goal';
 
   @override
   String get goalsNameHint => 'Goal name';
@@ -649,4 +649,422 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideBalance => 'Hide balance';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get categoryName => 'CATEGORY NAME';
+
+  @override
+  String get categoryNameHint => 'Category name';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navAnalytics => 'Analytics';
+
+  @override
+  String get analyticsEmptyHint =>
+      'Add an expense to see where your money goes';
+
+  @override
+  String get previousYear => 'Previous year';
+
+  @override
+  String get nextYear => 'Next year';
+
+  @override
+  String get totalOnAccounts => 'Total balance';
+
+  @override
+  String get monthResult => 'Month result';
+
+  @override
+  String get safeToSpendToday => 'Safe to spend today';
+
+  @override
+  String get spendingFasterThanPlanned =>
+      'You\'re spending faster than planned';
+
+  @override
+  String get setLimitHint =>
+      'Set a monthly limit to see how much you can spend each day';
+
+  @override
+  String get limitUsedUp => 'Monthly limit is used up';
+
+  @override
+  String daysLeftInMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '$count day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get limitLeft => 'Left in the limit';
+
+  @override
+  String transactionAdded(String details) {
+    return 'Added: $details';
+  }
+
+  @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupSubtitle => 'Save or restore all your data';
+
+  @override
+  String get backupCreate => 'Create backup';
+
+  @override
+  String get backupCreateHint =>
+      'A file with all transactions, accounts and settings';
+
+  @override
+  String get backupRestore => 'Restore from file';
+
+  @override
+  String get backupRestoreHint => 'Replaces the data on this device';
+
+  @override
+  String get backupUndo => 'Bring back data from before restore';
+
+  @override
+  String get backupRestoreConfirmTitle => 'Replace all data?';
+
+  @override
+  String get backupRestoreConfirmAction => 'Replace';
+
+  @override
+  String get backupRestored => 'Data restored';
+
+  @override
+  String get backupUndone => 'Previous data is back';
+
+  @override
+  String get backupInvalidFile =>
+      'This is not a Lumina backup or the file is damaged';
+
+  @override
+  String get backupNewerVersion =>
+      'This backup is from a newer Lumina. Please update the app';
+
+  @override
+  String get backupFailed => 'Something went wrong. Please try again';
+
+  @override
+  String backupRestoreConfirmBody(String date, String count) {
+    return 'Backup from $date, transactions: $count. Current data will be replaced. We keep a copy of it, so you can undo this.';
+  }
+
+  @override
+  String get analyticsSpent => 'Spent';
+
+  @override
+  String get analyticsPerDay => 'Per day';
+
+  @override
+  String get analyticsVsLastMonth => 'Change';
+
+  @override
+  String insightCategoryGrew(String category, String percent) {
+    return 'Spending on «$category» is up $percent% vs last month.';
+  }
+
+  @override
+  String insightCategoryDropped(String category, String percent) {
+    return 'Nice: $percent% less on «$category» than last month.';
+  }
+
+  @override
+  String get budgetAlertMonthlyReached => 'Monthly limit is used up';
+
+  @override
+  String budgetAlertMonthlyWarning(String percent) {
+    return '$percent% of the monthly limit used';
+  }
+
+  @override
+  String budgetAlertCategoryWarning(String category, String percent) {
+    return '«$category»: $percent% of the budget used';
+  }
+
+  @override
+  String budgetAlertCategoryReached(String category) {
+    return '«$category»: budget is used up';
+  }
+
+  @override
+  String get onbWelcomeTitle => 'Your money, under control';
+
+  @override
+  String get onbWelcomeSubtitle =>
+      'Lumina shows how much you can spend each day. No spreadsheets, no complex setup.';
+
+  @override
+  String get onbFeatureDaily => 'Your daily allowance right on the home screen';
+
+  @override
+  String get onbFeatureFast => 'Add an expense in 3 seconds';
+
+  @override
+  String get onbFeaturePrivate =>
+      'Your data stays on this device, backup in one tap';
+
+  @override
+  String get onbStart => 'Get started';
+
+  @override
+  String get onbNext => 'Next';
+
+  @override
+  String get onbSkip => 'Skip';
+
+  @override
+  String get onbBalanceTitle => 'How much money do you have now?';
+
+  @override
+  String get onbBalanceSubtitle =>
+      'Enter your balances, Lumina will keep track from here. You can change this later.';
+
+  @override
+  String get onbCurrency => 'Currency';
+
+  @override
+  String get accountNameCard => 'Card';
+
+  @override
+  String get accountNameCash => 'Cash';
+
+  @override
+  String get onbLimitTitle => 'How much do you want to spend per month?';
+
+  @override
+  String get onbLimitSubtitle =>
+      'We\'ll show what you can spend each day and warn you if you speed up.';
+
+  @override
+  String onbPerDay(String amount) {
+    return '≈ $amount per day';
+  }
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get monoTitle => 'Monobank';
+
+  @override
+  String get monoNotConnected => 'Connect to import transactions automatically';
+
+  @override
+  String get monoIntro =>
+      'Card transactions will appear in Lumina by themselves, no manual entry.';
+
+  @override
+  String get monoStep1 => 'Open api.monobank.ua in a browser';
+
+  @override
+  String get monoStep2 => 'Scan the QR code with the Monobank app';
+
+  @override
+  String get monoStep3 => 'Copy the token and paste it here';
+
+  @override
+  String get monoTokenHint => 'Token';
+
+  @override
+  String get monoPaste => 'Paste';
+
+  @override
+  String get monoConnect => 'Connect';
+
+  @override
+  String get monoSecurityNote =>
+      'The token only lets the app read your statement — it cannot move money. It is kept in the phone’s secure storage.';
+
+  @override
+  String get monoChooseCard => 'Choose a card';
+
+  @override
+  String get monoNoCards => 'Monobank has no cards in the selected currency';
+
+  @override
+  String get monoInvalidToken =>
+      'The token didn\'t work. Make sure you copied all of it';
+
+  @override
+  String get monoRateLimited =>
+      'Monobank allows one request per minute. Please try a bit later';
+
+  @override
+  String get monoNetworkError =>
+      'No connection to Monobank. Check your internet';
+
+  @override
+  String get monoSyncNow => 'Sync now';
+
+  @override
+  String get monoNeverSynced => 'Not synced yet';
+
+  @override
+  String get monoNothingNew => 'No new transactions';
+
+  @override
+  String get monoFirstSyncSoon =>
+      'Transactions will start loading automatically in a minute';
+
+  @override
+  String get monoDisconnect => 'Disconnect';
+
+  @override
+  String get monoDisconnectConfirm =>
+      'Disconnect Monobank? Imported transactions and the account will stay.';
+
+  @override
+  String get monoAutoNote => 'Also updates when you pull down the home screen.';
+
+  @override
+  String monoConnectedAs(String card) {
+    return 'Connected: $card';
+  }
+
+  @override
+  String monoWait(String seconds) {
+    return 'Available in $seconds s';
+  }
+
+  @override
+  String monoLastSync(String time) {
+    return 'Updated: $time';
+  }
+
+  @override
+  String monoImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions added',
+      one: '$count transaction added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proTitle => 'Lumina Pro';
+
+  @override
+  String get proSubtitle => 'Let your finances run themselves';
+
+  @override
+  String get proFeatureMono => 'Monobank sync';
+
+  @override
+  String get proFeatureMonoHint => 'Card transactions appear by themselves';
+
+  @override
+  String get proFeatureReceipts => 'Receipt scanner';
+
+  @override
+  String get proFeatureReceiptsHint =>
+      'Scan a receipt — items are added for you';
+
+  @override
+  String get proFeatureBudgets => 'Category budgets';
+
+  @override
+  String get proFeatureBudgetsHint => 'A limit for each category with alerts';
+
+  @override
+  String get proFeatureBackup => 'Backups and Excel export';
+
+  @override
+  String get proFeatureBackupHint => 'Your data, safe and portable';
+
+  @override
+  String get proMonthly => 'Monthly';
+
+  @override
+  String get proYearly => 'Yearly';
+
+  @override
+  String get proLifetime => 'Forever';
+
+  @override
+  String get proFreeTrial => 'Free trial';
+
+  @override
+  String get proContinue => 'Continue';
+
+  @override
+  String get proRestore => 'Restore purchases';
+
+  @override
+  String get proRestored => 'Purchases restored';
+
+  @override
+  String get proNothingToRestore => 'No active purchases found';
+
+  @override
+  String get proActive => 'Pro is active';
+
+  @override
+  String get proActiveHint => 'Thank you for supporting Lumina!';
+
+  @override
+  String get proUnavailable =>
+      'Purchases are unavailable right now. Please try later';
+
+  @override
+  String get proPurchaseFailed =>
+      'Couldn\'t complete the purchase. No money was charged';
+
+  @override
+  String get proThanks => 'Thank you! Pro is on';
+
+  @override
+  String get proLegal =>
+      'Subscriptions renew automatically. You can cancel anytime in your store settings.';
+
+  @override
+  String get proSettingsTitle => 'Upgrade to Pro';
+
+  @override
+  String get proSettingsHint => 'Monobank, receipts, budgets, backups';
+
+  @override
+  String proPerMonth(String price) {
+    return '$price / month';
+  }
+
+  @override
+  String proPerYear(String price) {
+    return '$price / year';
+  }
+
+  @override
+  String proSave(String percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String proYearlyMonthly(String price) {
+    return 'just $price / month';
+  }
 }

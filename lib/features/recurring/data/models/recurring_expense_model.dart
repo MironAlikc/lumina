@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:lumina/features/recurring/domain/entities/recurring_expense.dart';
 
 part 'recurring_expense_model.g.dart';
 
@@ -46,6 +47,33 @@ class RecurringExpenseModel extends HiveObject {
     required this.lastProcessedYear,
     this.accountId,
   });
+
+  RecurringExpense toEntity() => RecurringExpense(
+        id: id,
+        productName: productName,
+        price: price,
+        categoryId: categoryId,
+        isIncome: isIncome,
+        dayOfMonth: dayOfMonth,
+        typeName: typeName,
+        lastProcessedMonth: lastProcessedMonth,
+        lastProcessedYear: lastProcessedYear,
+        accountId: accountId,
+      );
+
+  factory RecurringExpenseModel.fromEntity(RecurringExpense entity) =>
+      RecurringExpenseModel(
+        id: entity.id,
+        productName: entity.productName,
+        price: entity.price,
+        categoryId: entity.categoryId,
+        isIncome: entity.isIncome,
+        dayOfMonth: entity.dayOfMonth,
+        typeName: entity.typeName,
+        lastProcessedMonth: entity.lastProcessedMonth,
+        lastProcessedYear: entity.lastProcessedYear,
+        accountId: entity.accountId,
+      );
 
   RecurringExpenseModel copyWith({
     String? id,

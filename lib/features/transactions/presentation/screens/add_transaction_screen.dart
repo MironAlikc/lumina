@@ -3,17 +3,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
-import 'package:lumina/features/accounts/data/models/account_model.dart';
+import 'package:lumina/core/utils/money.dart';
+import 'package:lumina/core/widgets/lumina_snack_bar.dart';
+import 'package:lumina/features/accounts/domain/entities/account.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_state.dart';
+import 'package:lumina/features/budgets/domain/entities/budget.dart';
+import 'package:lumina/features/budgets/domain/repositories/budget_repository.dart';
+import 'package:lumina/features/budgets/domain/usecases/check_budget_alerts_usecase.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
 import 'package:lumina/features/categories/presentation/widgets/category_selector.dart';
+import 'package:lumina/features/pro/presentation/pro_gate.dart';
 import 'package:lumina/features/receipts/presentation/screens/confirm_receipt_screen.dart';
 import 'package:lumina/features/receipts/presentation/widgets/scan_receipt_sheet.dart';
+import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/widgets/quick_add/air_keyboard.dart';
@@ -32,8 +41,6 @@ class AddTransactionScreen extends StatefulWidget {
 
   final String? initialName;
   final double? initialPrice;
-
-  /// Если задан и запись найдена, экран работает в режиме редактирования.
   final String? editingId;
 
   @override
@@ -41,6 +48,9 @@ class AddTransactionScreen extends StatefulWidget {
 }
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
+  static const _uuid = Uuid();
+  static const _checkBudgetAlerts = CheckBudgetAlertsUseCase();
+
   late final TextEditingController _noteController;
 
   String _amount = '0';
@@ -52,8 +62,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   DateTime _selectedDate = DateTime.now();
   bool _didInitialize = false;
   bool _isSubmitting = false;
-
   int _selectedSegment = 0;
+  List<String> _recentCategoryIds = const [];
 
   bool get _isEditing => _editing != null;
 
@@ -68,6 +78,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.didChangeDependencies();
     if (_didInitialize) return;
     _didInitialize = true;
+
+    _recentCategoryIds = _recentCategories(
+      context.read<HistoryCubit>().state.allRecords,
+    );
 
     final id = widget.editingId;
     if (id != null) {
@@ -102,26 +116,58 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     super.dispose();
   }
 
+  /// Category budgets for the month of [date]; never blocks saving.
+  Future<List<Budget>> _budgetsFor(DateTime date) async {
+    try {
+      return await sl<IBudgetRepository>().getBudgetsForMonth(
+        month: date.month,
+        year: date.year,
+      );
+    } catch (e) {
+      debugPrint('Budget alerts skipped: $e');
+      return const [];
+    }
+  }
+
+  /// Distinct category ids from the latest records, newest first.
+  static List<String> _recentCategories(List<HistoryExpense> records) {
+    const lookBack = 60;
+    final seen = <String>{};
+    final result = <String>[];
+    for (final r in records.take(lookBack)) {
+      if (r.category.isNotEmpty && seen.add(r.category)) result.add(r.category);
+    }
+    return result;
+  }
+
+  void _setDay(DateTime day) {
+    HapticFeedback.selectionClick();
+    setState(() => _selectedDate = _withTime(day));
+  }
+
   String _formatAmount(double price) {
     if (price <= 0) return '0';
-    if (price == price.roundToDouble()) return price.toStringAsFixed(0);
-    return price.toStringAsFixed(2);
+    return Money.forInput(price);
   }
 
   void _ensureAccounts(AccountState state) {
     final accounts = state.accounts;
-    if (accounts.isEmpty) return;
+    if (accounts.isEmpty) {
+      _selectedAccountId = null;
+      _selectedTargetAccountId = null;
+      return;
+    }
 
-    bool exists(String? id) => id != null && accounts.any((a) => a.id == id);
-
-    if (!exists(_selectedAccountId)) {
+    final exists = _selectedAccountId != null &&
+        accounts.any((a) => a.id == _selectedAccountId);
+    if (!exists) {
       _selectedAccountId = accounts.first.id;
     }
     _fixTarget(accounts);
   }
 
-  void _fixTarget(List<AccountModel> accounts) {
-    final isTransfer = _selectedCategory?.type == 'transfer';
+  void _fixTarget(List<Account> accounts) {
+    final isTransfer = _selectedCategory?.type == CategoryEntity.typeTransfer;
     if (!isTransfer && _selectedTargetAccountId == null) return;
 
     final valid = _selectedTargetAccountId != null &&
@@ -147,6 +193,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (loc != null && _noteController.text == found.localizedName(loc)) {
       _noteController.clear();
     }
+    _fixTarget(context.read<AccountCubit>().state.accounts);
   }
 
   void _onKeyPress(String value) {
@@ -188,9 +235,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _pickDate() async {
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final picked = await showModalBottomSheet<DateTime>(
       context: context,
-      backgroundColor: LuminaColors.surface,
+      backgroundColor: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
@@ -206,6 +254,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _scanReceipt() async {
     HapticFeedback.lightImpact();
+    if (!await requirePro(context, ProFeature.receipts)) return;
+    if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -228,21 +278,29 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 
   Future<void> _save() async {
-    final category = _selectedCategory;
-    final accountId = _selectedAccountId;
-    if (_isSubmitting || category == null || accountId == null) return;
-
+    if (_isSubmitting) return;
     final loc = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final cubit = context.read<HistoryCubit>();
 
+    final accountId = _selectedAccountId;
+    if (accountId == null) {
+      messenger.showSnackBar(SnackBar(content: Text(loc.noAccounts)));
+      return;
+    }
+
+    final category = _selectedCategory;
+    if (category == null) return;
+
+    final cubit = context.read<HistoryCubit>();
+    final locale = Localizations.localeOf(context).toString();
+    final symbol = context.read<CurrencyCubit>().state.symbol;
     final amount = double.tryParse(_amount) ?? 0;
     if (amount <= 0) {
       messenger.showSnackBar(SnackBar(content: Text(loc.amountRequired)));
       return;
     }
 
-    final isTransfer = category.type == 'transfer';
+    final isTransfer = category.type == CategoryEntity.typeTransfer;
     if (isTransfer &&
         (_selectedTargetAccountId == null ||
             _selectedTargetAccountId == accountId)) {
@@ -254,7 +312,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     final note = _noteController.text.trim();
     final entity = HistoryExpense(
-      id: _editing?.id ?? const Uuid().v4(),
+      id: _editing?.id ?? _uuid.v4(),
       date: _selectedDate,
       productName: note.isNotEmpty ? note : category.localizedName(loc),
       price: amount,
@@ -265,13 +323,73 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       targetAccountId: isTransfer ? _selectedTargetAccountId : null,
     );
 
+    final wasEditing = _isEditing;
+    // Thresholds are evaluated against the data *before* saving, so the
+    // crossing moment is detected exactly once.
+    final alerts = _checkBudgetAlerts(
+      records: cubit.state.allRecords,
+      saved: entity,
+      monthlyLimit: cubit.state.budgetLimit,
+      categoryBudgets: await _budgetsFor(entity.date),
+    );
+    if (!mounted) return;
     try {
-      if (_isEditing) {
+      if (wasEditing) {
         await cubit.updateRecord(entity);
       } else {
         await cubit.addRecord(entity);
       }
-      if (mounted) context.pop();
+      if (!mounted) return;
+      context.pop();
+
+      final alert = alerts.isEmpty ? null : alerts.first;
+      if (alert != null) {
+        final reached = alert.level == BudgetAlertLevel.reached;
+        final String alertText;
+        if (alert.isMonthlyLimit) {
+          alertText = reached
+              ? loc.budgetAlertMonthlyReached
+              : loc.budgetAlertMonthlyWarning('${alert.percent}');
+        } else {
+          final name = category.localizedName(loc);
+          alertText = reached
+              ? loc.budgetAlertCategoryReached(name)
+              : loc.budgetAlertCategoryWarning(name, '${alert.percent}');
+        }
+        HapticFeedback.heavyImpact();
+        LuminaSnackBar.show(
+          messenger,
+          icon: reached
+              ? Icons.error_outline_rounded
+              : Icons.warning_amber_rounded,
+          iconColor: reached ? LuminaColors.error : LuminaColors.warning,
+          message: alertText,
+          detail: wasEditing
+              ? null
+              : loc.transactionAdded(
+                  '${category.localizedName(loc)} · '
+                  '−${Money.format(amount, locale, symbol: symbol)}',
+                ),
+          actionLabel: wasEditing ? null : loc.undo,
+          onAction: wasEditing ? null : () => cubit.removeRecord(entity.id),
+          duration: const Duration(seconds: 6),
+        );
+      } else if (!wasEditing) {
+        final sign = switch (category.type) {
+          CategoryEntity.typeExpense => '−',
+          CategoryEntity.typeIncome => '+',
+          _ => '',
+        };
+        final details = '${category.localizedName(loc)} · '
+            '$sign${Money.format(amount, locale, symbol: symbol)}';
+        LuminaSnackBar.show(
+          messenger,
+          icon: Icons.check_circle_rounded,
+          message: loc.transactionAdded(details),
+          actionLabel: loc.undo,
+          onAction: () => cubit.removeRecord(entity.id),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -283,7 +401,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final dateString = DateFormat('d MMMM y', locale).format(_selectedDate);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final inputFill =
+        isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final isLoading = context.select(
       (HistoryCubit cubit) => cubit.state.isLoading,
@@ -291,7 +420,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final accounts = context.watch<AccountCubit>().state.accounts;
 
     final parsedAmount = double.tryParse(_amount) ?? 0;
-    final isTransfer = _selectedCategory?.type == 'transfer';
+    final isTransfer = _selectedCategory?.type == CategoryEntity.typeTransfer;
     final validAccounts = _selectedAccountId != null &&
         (!isTransfer ||
             (_selectedTargetAccountId != null &&
@@ -313,9 +442,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
       ],
       child: Scaffold(
-        backgroundColor: LuminaColors.background,
+        backgroundColor: bgColor,
         appBar: AppBar(
-          backgroundColor: LuminaColors.background,
+          backgroundColor: bgColor,
           elevation: 0,
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
@@ -325,19 +454,19 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               button: true,
               label: loc.cancel,
               child: Material(
-                color: LuminaColors.surface,
+                color: surfaceColor,
                 shape: const CircleBorder(),
                 elevation: 1,
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => context.pop(),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 40,
                     height: 40,
                     child: Icon(
                       Icons.close_rounded,
                       size: 20,
-                      color: LuminaColors.textMain,
+                      color: mainText,
                     ),
                   ),
                 ),
@@ -359,9 +488,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               child: TextButton(
                 onPressed: canSave ? _save : null,
                 style: TextButton.styleFrom(
-                  foregroundColor: canSave
-                      ? LuminaColors.primary
-                      : LuminaColors.textSecondary,
+                  foregroundColor:
+                      canSave ? LuminaColors.primary : secondaryText,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 8,
@@ -397,13 +525,19 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           child: Column(
             children: [
               AmountDisplay(amount: _amount),
-              const SizedBox(height: 8),
+              _DateChips(
+                selected: _selectedDate,
+                locale: locale,
+                onSelect: _setDay,
+                onPickOther: _pickDate,
+              ),
+              const SizedBox(height: 10),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Container(
                   height: 40,
                   decoration: BoxDecoration(
-                    color: LuminaColors.inputFill,
+                    color: inputFill,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -417,22 +551,26 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           child: Container(
                             decoration: BoxDecoration(
                               color: _selectedSegment == 0
-                                  ? LuminaColors.surface
+                                  ? surfaceColor
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: _selectedSegment == 0
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.05),
+                                        color: Colors.black
+                                            .withValues(alpha: 0.08),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
-                                      )
+                                      ),
                                     ]
                                   : null,
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              'Категории',
+                              _selectedCategory?.localizedName(loc) ??
+                                  loc.chooseCategory,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: _selectedSegment == 0
@@ -440,7 +578,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     : FontWeight.w500,
                                 color: _selectedSegment == 0
                                     ? LuminaColors.primary
-                                    : LuminaColors.textSecondary,
+                                    : secondaryText,
                               ),
                             ),
                           ),
@@ -455,22 +593,23 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           child: Container(
                             decoration: BoxDecoration(
                               color: _selectedSegment == 1
-                                  ? LuminaColors.surface
+                                  ? surfaceColor
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: _selectedSegment == 1
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.05),
+                                        color: Colors.black
+                                            .withValues(alpha: 0.08),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
-                                      )
+                                      ),
                                     ]
                                   : null,
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              'Детали',
+                              loc.details,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: _selectedSegment == 1
@@ -478,7 +617,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     : FontWeight.w500,
                                 color: _selectedSegment == 1
                                     ? LuminaColors.primary
-                                    : LuminaColors.textSecondary,
+                                    : secondaryText,
                               ),
                             ),
                           ),
@@ -497,6 +636,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           key: const ValueKey(0),
                           child: CategorySelector(
                             selectedCategory: _selectedCategory,
+                            recentCategoryIds: _recentCategoryIds,
                             onSelected: (cat) => setState(() {
                               _selectedCategory = cat;
                               _pendingCategoryId = null;
@@ -513,7 +653,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               const SizedBox(height: 8),
                               if (accounts.isEmpty)
                                 _NoAccountsHint(
-                                    onCreate: () => context.push('/accounts'))
+                                  surfaceColor: surfaceColor,
+                                  borderColor: borderColor,
+                                  secondaryText: secondaryText,
+                                  onCreate: () => context.push('/accounts'),
+                                )
                               else
                                 Row(
                                   children: [
@@ -522,6 +666,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                         hint: loc.accountLabel,
                                         value: _selectedAccountId,
                                         accounts: accounts,
+                                        surfaceColor: surfaceColor,
+                                        borderColor: borderColor,
+                                        mainText: mainText,
                                         onChanged: (id) => setState(() {
                                           _selectedAccountId = id;
                                           _fixTarget(accounts);
@@ -529,13 +676,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                       ),
                                     ),
                                     if (isTransfer) ...[
-                                      const Padding(
-                                        padding:
-                                            EdgeInsets.symmetric(horizontal: 8),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
                                         child: Icon(
                                           Icons.arrow_forward_rounded,
                                           size: 18,
-                                          color: LuminaColors.textSecondary,
+                                          color: secondaryText,
                                         ),
                                       ),
                                       Expanded(
@@ -543,78 +691,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                           hint: loc.targetAccountLabel,
                                           value: _selectedTargetAccountId,
                                           accounts: accounts
-                                              .where((a) =>
-                                                  a.id != _selectedAccountId)
+                                              .where(
+                                                (a) =>
+                                                    a.id != _selectedAccountId,
+                                              )
                                               .toList(),
-                                          onChanged: (id) => setState(() =>
-                                              _selectedTargetAccountId = id),
+                                          surfaceColor: surfaceColor,
+                                          borderColor: borderColor,
+                                          mainText: mainText,
+                                          onChanged: (id) => setState(
+                                            () => _selectedTargetAccountId = id,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ],
                                 ),
-                              const SizedBox(height: 8),
-                              Material(
-                                color: LuminaColors.surface,
-                                borderRadius:
-                                    LuminaDimensions.borderRadiusMedium,
-                                elevation: 0.5,
-                                child: InkWell(
-                                  onTap: _pickDate,
-                                  borderRadius:
-                                      LuminaDimensions.borderRadiusMedium,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: LuminaDimensions.paddingM,
-                                      vertical: 12,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.calendar_today_rounded,
-                                              size: 18,
-                                              color: LuminaColors.primary,
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Text(
-                                              loc.transactionDate,
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w500,
-                                                color:
-                                                    LuminaColors.textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: LuminaColors.inputFill,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                          child: Text(
-                                            dateString,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: LuminaColors.textMain,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
                               const SizedBox(height: 8),
                               NoteInputField(controller: _noteController),
                             ],
@@ -631,50 +723,94 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }
 }
 
-// ============================================================ sub-widgets
+class _NoAccountsHint extends StatelessWidget {
+  const _NoAccountsHint({
+    required this.surfaceColor,
+    required this.borderColor,
+    required this.secondaryText,
+    required this.onCreate,
+  });
+
+  final Color surfaceColor;
+  final Color borderColor;
+  final Color secondaryText;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: LuminaDimensions.borderRadiusMedium,
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              loc.noAccounts,
+              style: TextStyle(fontSize: 13, color: secondaryText),
+            ),
+          ),
+          TextButton(onPressed: onCreate, child: Text(loc.newAccount)),
+        ],
+      ),
+    );
+  }
+}
 
 class _AccountDropdown extends StatelessWidget {
   const _AccountDropdown({
     required this.hint,
     required this.value,
     required this.accounts,
+    required this.surfaceColor,
+    required this.borderColor,
+    required this.mainText,
     required this.onChanged,
   });
 
   final String hint;
   final String? value;
-  final List<AccountModel> accounts;
+  final List<Account> accounts;
+  final Color surfaceColor;
+  final Color borderColor;
+  final Color mainText;
   final ValueChanged<String?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final safeValue = accounts.any((a) => a.id == value) ? value : null;
+    final loc = AppLocalizations.of(context)!;
+    final resolved =
+        accounts.any((a) => a.id == value) ? value : accounts.firstOrNull?.id;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: surfaceColor,
         borderRadius: LuminaDimensions.borderRadiusMedium,
-        border: Border.all(color: LuminaColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: safeValue,
+          value: resolved,
           isExpanded: true,
+          dropdownColor: surfaceColor,
           hint: Text(hint),
-          borderRadius: LuminaDimensions.borderRadiusMedium,
           items: [
-            for (final acc in accounts)
-              DropdownMenuItem<String>(
-                value: acc.id,
+            for (final a in accounts)
+              DropdownMenuItem(
+                value: a.id,
                 child: Text(
-                  acc.name,
+                  a.localizedName(loc),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: LuminaColors.textMain,
+                    color: mainText,
                   ),
                 ),
               ),
@@ -686,362 +822,153 @@ class _AccountDropdown extends StatelessWidget {
   }
 }
 
-class _NoAccountsHint extends StatelessWidget {
-  const _NoAccountsHint({required this.onCreate});
-
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: LuminaColors.errorSoft,
-        borderRadius: LuminaDimensions.borderRadiusMedium,
-        child: InkWell(
-          onTap: onCreate,
-          borderRadius: LuminaDimensions.borderRadiusMedium,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: LuminaColors.errorDeep,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    loc.createAccountFirst,
-                    style: const TextStyle(
-                      color: LuminaColors.errorDeep,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: LuminaColors.errorDeep,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================ ИСПРАВЛЕННЫЙ КАЛЕНДАРЬ
-
-class _DatePickerSheet extends StatefulWidget {
+class _DatePickerSheet extends StatelessWidget {
   const _DatePickerSheet({required this.initial});
 
   final DateTime initial;
 
   @override
-  State<_DatePickerSheet> createState() => _DatePickerSheetState();
-}
-
-class _DatePickerSheetState extends State<_DatePickerSheet> {
-  static const _dayExtent = 58.0;
-
-  late DateTime _selectedDate;
-  late DateTime _viewMonth;
-  late final ScrollController _daysScrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedDate = widget.initial;
-    _viewMonth = DateTime(widget.initial.year, widget.initial.month);
-    _daysScrollController = ScrollController(
-      initialScrollOffset: (_selectedDate.day - 1) * _dayExtent,
-    );
-  }
-
-  @override
-  void dispose() {
-    _daysScrollController.dispose();
-    super.dispose();
-  }
-
-  bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
-  void _shiftMonth(int delta) {
-    HapticFeedback.lightImpact();
-    setState(() {
-      _viewMonth = DateTime(_viewMonth.year, _viewMonth.month + delta);
-      final daysInNewMonth =
-          DateUtils.getDaysInMonth(_viewMonth.year, _viewMonth.month);
-      final newDay = _selectedDate.day.clamp(1, daysInNewMonth).toInt();
-      _selectedDate = DateTime(_viewMonth.year, _viewMonth.month, newDay);
-    });
-    _scrollToDay(_selectedDate.day);
-  }
-
-  void _scrollToDay(int day) {
-    if (_daysScrollController.hasClients) {
-      final targetOffset = (day - 1) * _dayExtent;
-      _daysScrollController.animateTo(
-        targetOffset,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  void _selectQuickDate(DateTime date) {
-    HapticFeedback.lightImpact();
-    setState(() {
-      _selectedDate = date;
-      _viewMonth = DateTime(date.year, date.month);
-    });
-    _scrollToDay(date.day);
-  }
-
-  String _weekday(AppLocalizations loc, int weekday) => switch (weekday) {
-        1 => loc.mon,
-        2 => loc.tue,
-        3 => loc.wed,
-        4 => loc.thu,
-        5 => loc.fri,
-        6 => loc.sat,
-        7 => loc.sun,
-        _ => '',
-      };
-
-  @override
   Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
-    final daysInMonth =
-        DateUtils.getDaysInMonth(_viewMonth.year, _viewMonth.month);
-
-    final rawLabel = DateFormat('LLLL y', locale).format(_viewMonth);
-    final monthLabel = rawLabel.isEmpty
-        ? rawLabel
-        : '${rawLabel[0].toUpperCase()}${rawLabel.substring(1)}';
+    final first = DateTime(2000);
+    final last = DateTime(now.year, now.month, now.day);
+    var safeInitial = DateUtils.dateOnly(initial);
+    if (safeInitial.isBefore(first)) safeInitial = first;
+    if (safeInitial.isAfter(last)) safeInitial = last;
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          LuminaDimensions.paddingL,
-          LuminaDimensions.paddingM,
-          LuminaDimensions.paddingL,
-          MediaQuery.viewInsetsOf(context).bottom + LuminaDimensions.paddingL,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  loc.transactionDate,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
-                  ),
-                ),
-                IconButton(
-                  tooltip: loc.cancel,
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: LuminaColors.textSecondary,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: LuminaDimensions.paddingM),
-            Row(
-              children: [
-                Expanded(
-                  child: _QuickDateChip(
-                    label: loc.today,
-                    selected: _sameDay(_selectedDate, now),
-                    onTap: () => _selectQuickDate(now),
-                  ),
-                ),
-                const SizedBox(width: LuminaDimensions.paddingS + 4),
-                Expanded(
-                  child: _QuickDateChip(
-                    label: loc.yesterday,
-                    selected: _sameDay(_selectedDate, yesterday),
-                    onTap: () => _selectQuickDate(yesterday),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  monthLabel,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: LuminaColors.textMain,
-                  ),
-                ),
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: LuminaColors.textSecondary,
-                      ),
-                      onPressed: () => _shiftMonth(-1),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: LuminaColors.textSecondary,
-                      ),
-                      onPressed: () => _shiftMonth(1),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: LuminaDimensions.paddingS),
-            SizedBox(
-              height: 65,
-              child: ListView.builder(
-                controller: _daysScrollController,
-                scrollDirection: Axis.horizontal,
-                itemCount: daysInMonth,
-                itemBuilder: (context, index) {
-                  final day = index + 1;
-                  final dayDate =
-                      DateTime(_viewMonth.year, _viewMonth.month, day);
-                  final isSelected = _sameDay(dayDate, _selectedDate);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Material(
-                      color: isSelected
-                          ? LuminaColors.primary
-                          : LuminaColors.background,
-                      clipBehavior: Clip.antiAlias,
-                      // Исправлено: передаем shape с borderRadius вместо прямого borderRadius
-                      shape: RoundedRectangleBorder(
-                        borderRadius: LuminaDimensions.borderRadiusMedium,
-                        side: BorderSide(
-                          color: isSelected
-                              ? LuminaColors.primary
-                              : LuminaColors.border,
-                        ),
-                      ),
-                      child: InkWell(
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _selectedDate = dayDate;
-                          });
-                        },
-                        child: SizedBox(
-                          width: 50,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _weekday(loc, dayDate.weekday),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isSelected
-                                      ? Colors.white70
-                                      : LuminaColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '$day',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : LuminaColors.textMain,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: LuminaDimensions.paddingXL),
-            SizedBox(
-              width: double.infinity,
-              height: LuminaDimensions.buttonHeight,
-              child: ElevatedButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.of(context).pop(_selectedDate);
-                },
-                child: Text(
-                  loc.confirm,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.all(16),
+        child: CalendarDatePicker(
+          initialDate: safeInitial,
+          firstDate: first,
+          lastDate: last,
+          onDateChanged: (picked) => Navigator.of(context).pop(picked),
         ),
       ),
     );
   }
 }
 
-class _QuickDateChip extends StatelessWidget {
-  const _QuickDateChip({
-    required this.label,
+
+/// "Today · Yesterday · 📅" right under the amount: most records are for
+/// today or yesterday, so the date never needs a trip to a picker.
+class _DateChips extends StatelessWidget {
+  const _DateChips({
     required this.selected,
-    required this.onTap,
+    required this.locale,
+    required this.onSelect,
+    required this.onPickOther,
   });
 
-  final String label;
+  final DateTime selected;
+  final String locale;
+  final ValueChanged<DateTime> onSelect;
+  final VoidCallback onPickOther;
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+
+    final isToday = _sameDay(selected, today);
+    final isYesterday = _sameDay(selected, yesterday);
+    final isOther = !isToday && !isYesterday;
+    final otherLabel = isOther
+        ? (selected.year == now.year
+            ? DateFormat.MMMd(locale).format(selected)
+            : DateFormat.yMMMd(locale).format(selected))
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          _DateChip(
+            label: loc.today,
+            selected: isToday,
+            onTap: () => onSelect(today),
+          ),
+          const SizedBox(width: 6),
+          _DateChip(
+            label: loc.yesterday,
+            selected: isYesterday,
+            onTap: () => onSelect(yesterday),
+          ),
+          const SizedBox(width: 6),
+          _DateChip(
+            label: otherLabel,
+            icon: Icons.calendar_today_rounded,
+            tooltip: loc.transactionDate,
+            selected: isOther,
+            onTap: onPickOther,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateChip extends StatelessWidget {
+  const _DateChip({
+    required this.selected,
+    required this.onTap,
+    this.label,
+    this.icon,
+    this.tooltip,
+  });
+
+  final String? label;
+  final IconData? icon;
+  final String? tooltip;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? LuminaColors.primary : LuminaColors.inputFill,
-      borderRadius: LuminaDimensions.borderRadiusMedium,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final idleBg = isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
+    final idleText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    final fg = selected ? Colors.white : idleText;
+
+    final chip = Material(
+      color: selected ? LuminaColors.accent : idleBg,
+      shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : LuminaColors.textSecondary,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
+          padding: EdgeInsets.symmetric(
+            horizontal: label == null ? 10 : 14,
+            vertical: 8,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) Icon(icon, size: 15, color: fg),
+              if (icon != null && label != null) const SizedBox(width: 6),
+              if (label != null)
+                Text(
+                  label!,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
     );
+
+    return tooltip == null ? chip : Tooltip(message: tooltip!, child: chip);
   }
 }

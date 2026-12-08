@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
-import 'package:lumina/features/receipts/data/services/ocr_service.dart';
+import 'package:lumina/features/receipts/data/services/receipt_ocr_service.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
+import 'package:lumina/features/receipts/domain/repositories/receipt_repository.dart';
 import 'package:lumina/features/receipts/presentation/screens/fiscal_qr_scan_screen.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
@@ -11,10 +13,11 @@ class ScanReceiptSheet {
   ScanReceiptSheet._();
 
   static Future<ScannedReceipt?> pick(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return showModalBottomSheet<ScannedReceipt>(
       context: context,
-      backgroundColor: LuminaColors.surface,
-      // Во время распознавания шит нельзя смахнуть: результат бы потерялся.
+      backgroundColor: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
       enableDrag: false,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -32,13 +35,15 @@ class _ScanReceiptBody extends StatefulWidget {
 }
 
 class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
-  final _service = ReceiptOcrService();
+  final IReceiptRepository _receiptRepository = sl<IReceiptRepository>();
   bool _busy = false;
   String? _error;
 
   Future<void> _ocr(ImageSource source) async {
     if (_busy) return;
     final loc = AppLocalizations.of(context)!;
+    final navigator = Navigator.of(context);
+
     HapticFeedback.selectionClick();
     setState(() {
       _busy = true;
@@ -46,13 +51,13 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
     });
 
     try {
-      final receipt = await _service.pickAndParse(source);
+      final receipt = await _receiptRepository.scanFromSource(source);
       if (!mounted) return;
       if (receipt == null) {
-        setState(() => _busy = false); // пользователь закрыл выбор фото
+        setState(() => _busy = false);
         return;
       }
-      Navigator.of(context).pop(receipt);
+      navigator.pop(receipt);
     } on ReceiptOcrException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -86,6 +91,10 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return PopScope(
       canPop: !_busy,
@@ -99,17 +108,17 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: LuminaColors.textSecondary.withValues(alpha: 0.2),
+                  color: secondaryText.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 16),
               Text(
                 loc.scanReceipt,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: LuminaColors.textMain,
+                  color: mainText,
                 ),
               ),
               const SizedBox(height: 8),
@@ -120,7 +129,7 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                     _error!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: LuminaColors.errorDeep,
+                      color: LuminaColors.error,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -134,9 +143,7 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                       const SizedBox(height: 12),
                       Text(
                         loc.scanningReceipt,
-                        style: const TextStyle(
-                          color: LuminaColors.textSecondary,
-                        ),
+                        style: TextStyle(color: secondaryText),
                       ),
                     ],
                   ),
@@ -145,16 +152,19 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                 _SourceTile(
                   icon: Icons.photo_camera_rounded,
                   label: loc.scanFromCamera,
+                  textColor: mainText,
                   onTap: () => _ocr(ImageSource.camera),
                 ),
                 _SourceTile(
                   icon: Icons.photo_library_rounded,
                   label: loc.scanFromGallery,
+                  textColor: mainText,
                   onTap: () => _ocr(ImageSource.gallery),
                 ),
                 _SourceTile(
                   icon: Icons.qr_code_scanner_rounded,
                   label: loc.scanQrCode,
+                  textColor: mainText,
                   onTap: _qr,
                 ),
               ],
@@ -170,11 +180,13 @@ class _SourceTile extends StatelessWidget {
   const _SourceTile({
     required this.icon,
     required this.label,
+    required this.textColor,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final Color textColor;
   final VoidCallback onTap;
 
   @override
@@ -186,9 +198,9 @@ class _SourceTile extends StatelessWidget {
       ),
       title: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w600,
-          color: LuminaColors.textMain,
+          color: textColor,
         ),
       ),
       onTap: onTap,

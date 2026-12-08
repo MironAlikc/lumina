@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
 import 'package:lumina/features/categories/presentation/widgets/category_name_field.dart';
@@ -11,7 +12,10 @@ import 'package:lumina/features/categories/presentation/widgets/icon_grid.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class CreateCategoryScreen extends StatefulWidget {
-  const CreateCategoryScreen({super.key, this.initialType = 'expense'});
+  const CreateCategoryScreen({
+    super.key,
+    this.initialType = CategoryEntity.typeExpense,
+  });
 
   final String initialType;
 
@@ -56,10 +60,11 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
     final catState = context.read<CategoriesCubit>().state;
     if (catState is CategoriesLoaded) {
       final nameLower = rawName.toLowerCase();
-      final exists = catState.categories.any((c) {
-        return c.name.trim().toLowerCase() == nameLower ||
-            c.localizedName(loc).toLowerCase() == nameLower;
-      });
+      final exists = catState.items.any(
+        (c) =>
+            c.name.trim().toLowerCase() == nameLower ||
+            c.localizedName(loc).toLowerCase() == nameLower,
+      );
       if (exists) {
         HapticFeedback.heavyImpact();
         setState(() => _errorMessage = loc.categoryAlreadyExists);
@@ -69,37 +74,53 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
 
     setState(() => _saving = true);
     HapticFeedback.lightImpact();
-    await context.read<CategoriesCubit>().addCategory(
-      name: rawName,
-      iconKey: _selectedIcon,
-      colorHex: _selectedColor,
-      type: _selectedType,
-    );
-    if (mounted) Navigator.pop(context);
+
+    final saved = await context.read<CategoriesCubit>().addCategory(
+          name: rawName,
+          iconKey: _selectedIcon,
+          colorHex: _selectedColor,
+          type: _selectedType,
+        );
+
+    if (!mounted) return;
+    setState(() => _saving = false);
+
+    if (saved) {
+      Navigator.pop(context);
+    } else {
+      HapticFeedback.heavyImpact();
+      setState(() => _errorMessage = loc.categoryAlreadyExists);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: LuminaColors.background,
+      backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         title: Text(
           loc.newCategory,
-          style: const TextStyle(
-            color: LuminaColors.textMain,
+          style: TextStyle(
+            color: mainText,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: LuminaColors.textMain,
+            color: mainText,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
@@ -136,15 +157,15 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
+                    color: LuminaColors.errorSoft,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                    border: Border.all(color: LuminaColors.error),
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.error_outline_rounded,
-                        color: Color(0xFFDC2626),
+                        color: LuminaColors.error,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -152,7 +173,7 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                         child: Text(
                           _errorMessage!,
                           style: const TextStyle(
-                            color: Color(0xFF991B1B),
+                            color: LuminaColors.errorDeep,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -165,10 +186,10 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
               ],
               Text(
                 loc.categoryType,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: LuminaColors.textSecondary,
+                  color: secondaryText,
                 ),
               ),
               const SizedBox(height: 10),
@@ -177,10 +198,14 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                   Expanded(
                     child: _TypeCard(
                       label: loc.expense,
-                      selected: _selectedType == 'expense',
+                      selected: _selectedType == CategoryEntity.typeExpense,
+                      isDark: isDark,
+                      secondaryText: secondaryText,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _selectedType = 'expense');
+                        setState(
+                          () => _selectedType = CategoryEntity.typeExpense,
+                        );
                       },
                     ),
                   ),
@@ -188,10 +213,14 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                   Expanded(
                     child: _TypeCard(
                       label: loc.incomeType,
-                      selected: _selectedType == 'income',
+                      selected: _selectedType == CategoryEntity.typeIncome,
+                      isDark: isDark,
+                      secondaryText: secondaryText,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _selectedType = 'income');
+                        setState(
+                          () => _selectedType = CategoryEntity.typeIncome,
+                        );
                       },
                     ),
                   ),
@@ -222,15 +251,23 @@ class _TypeCard extends StatelessWidget {
   const _TypeCard({
     required this.label,
     required this.selected,
+    required this.isDark,
+    required this.secondaryText,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
+  final bool isDark;
+  final Color secondaryText;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final unselectedBg =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -238,10 +275,10 @@ class _TypeCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? LuminaColors.primary : Colors.white,
+          color: selected ? LuminaColors.primary : unselectedBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? LuminaColors.primary : LuminaColors.border,
+            color: selected ? LuminaColors.primary : borderColor,
           ),
           boxShadow: selected
               ? [
@@ -256,7 +293,7 @@ class _TypeCard extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : LuminaColors.textSecondary,
+            color: selected ? Colors.white : secondaryText,
             fontWeight: FontWeight.bold,
             fontSize: 14,
           ),

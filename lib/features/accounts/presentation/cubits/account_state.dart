@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:lumina/features/accounts/data/models/account_model.dart';
+import 'package:lumina/features/accounts/domain/entities/account.dart';
 
 @immutable
 class AccountState {
-  final List<AccountModel> accounts;
+  final List<Account> accounts;
   final bool isLoading;
   final String? errorMessage;
 
@@ -13,13 +13,12 @@ class AccountState {
     this.errorMessage,
   });
 
-  /// Общий баланс по всем счетам (сумма балансов каждого счета)
   double get totalBalance {
     return accounts.fold(0.0, (sum, account) => sum + account.balance);
   }
 
   AccountState copyWith({
-    List<AccountModel>? accounts,
+    List<Account>? accounts,
     bool? isLoading,
     String? errorMessage,
   }) {
@@ -40,5 +39,6 @@ class AccountState {
   }
 
   @override
-  int get hashCode => Object.hash(accounts, isLoading, errorMessage);
+  int get hashCode =>
+      Object.hash(Object.hashAll(accounts), isLoading, errorMessage);
 }

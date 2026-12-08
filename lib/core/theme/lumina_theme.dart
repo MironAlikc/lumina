@@ -3,8 +3,6 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 
 abstract final class LuminaTheme {
-  // Алиасы оставлены, пока экраны не переведены на LuminaColors.
-  // Новый код должен использовать LuminaColors напрямую.
   static const Color accentColor = LuminaColors.accent;
   static const Color primaryColor = LuminaColors.primary;
   static const Color accentDeepColor = LuminaColors.accentDeep;
@@ -18,19 +16,34 @@ abstract final class LuminaTheme {
   static const Color errorDeepColor = LuminaColors.errorDeep;
   static const Color errorSoftColor = LuminaColors.errorSoft;
 
-  /// Создаётся один раз, а не при каждой перестройке MaterialApp.
-  static final ThemeData lightTheme = _build();
+  static final ThemeData lightTheme = _buildTheme(brightness: Brightness.light);
+  static final ThemeData darkTheme = _buildTheme(brightness: Brightness.dark);
 
-  static ThemeData _build() {
+  static ThemeData _buildTheme({required Brightness brightness}) {
+    final isDark = brightness == Brightness.dark;
+
+    final scaffoldBg =
+        isDark ? LuminaColors.darkBackground : LuminaColors.background;
+    final surface = isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final textMain = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final textSecondary =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+    final inputFill =
+        isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
+    final activeAccent = isDark ? LuminaColors.darkAccent : LuminaColors.accent;
+    final secondaryAccent =
+        isDark ? LuminaColors.accentMuted : LuminaColors.accentDeep;
+
     final scheme = ColorScheme.fromSeed(
-      seedColor: LuminaColors.accent,
-      brightness: Brightness.light,
+      seedColor: activeAccent,
+      brightness: brightness,
     ).copyWith(
-      primary: LuminaColors.accent,
-      secondary: LuminaColors.accentDeep,
+      primary: activeAccent,
+      secondary: secondaryAccent,
       error: LuminaColors.error,
-      surface: LuminaColors.surface,
-      onSurface: LuminaColors.textMain,
+      surface: surface,
+      onSurface: textMain,
       surfaceTint: Colors.transparent,
     );
 
@@ -39,45 +52,56 @@ abstract final class LuminaTheme {
     final roundedShape = RoundedRectangleBorder(borderRadius: radius);
 
     return base.copyWith(
-      scaffoldBackgroundColor: LuminaColors.background,
-      // Текст по умолчанию тёмный: раньше bodyMedium был серым, и любой
-      // Text без явного стиля выглядел блёклым.
+      scaffoldBackgroundColor: scaffoldBg,
       textTheme: base.textTheme.apply(
-        bodyColor: LuminaColors.textMain,
-        displayColor: LuminaColors.textMain,
+        bodyColor: textMain,
+        displayColor: textMain,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
-        iconTheme: IconThemeData(color: LuminaColors.textMain, size: 20),
+        iconTheme: IconThemeData(color: textMain, size: 20),
         titleTextStyle: TextStyle(
-          color: LuminaColors.textMain,
+          color: textMain,
           fontWeight: FontWeight.w700,
           fontSize: 18,
           letterSpacing: -0.5,
         ),
       ),
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: LuminaDimensions.borderRadiusCard,
+          side: BorderSide(color: borderColor.withValues(alpha: 0.7)),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: borderColor,
+        thickness: 1,
+        space: 1,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: LuminaColors.surface,
+        fillColor: inputFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: LuminaDimensions.paddingM,
           vertical: LuminaDimensions.paddingM,
         ),
         hintStyle: TextStyle(
-          color: LuminaColors.textSecondary.withValues(alpha: 0.7),
+          color: textSecondary.withValues(alpha: 0.75),
           fontSize: 15,
         ),
         border: const OutlineInputBorder(
           borderRadius: radius,
           borderSide: BorderSide.none,
         ),
-        focusedBorder: const OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(color: LuminaColors.accent, width: 1.6),
+          borderSide: BorderSide(color: activeAccent, width: 1.6),
         ),
         errorBorder: const OutlineInputBorder(
           borderRadius: radius,
@@ -99,50 +123,56 @@ abstract final class LuminaTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: LuminaColors.accent,
+          foregroundColor: activeAccent,
           shape: roundedShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: LuminaColors.accentDeep,
+          foregroundColor: secondaryAccent,
+          side: BorderSide(color: borderColor),
           shape: roundedShape,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: LuminaColors.textMain,
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        backgroundColor: isDark ? surface : LuminaColors.textMain,
+        contentTextStyle: TextStyle(
+          color: isDark ? textMain : Colors.white,
+          fontSize: 14,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: LuminaColors.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: LuminaColors.surface,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.circular(LuminaDimensions.radiusSheet),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(LuminaDimensions.radiusSheet),
+          ),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         fillColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? LuminaColors.accent
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? activeAccent : null,
         ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: LuminaColors.accent,
-        linearTrackColor: LuminaColors.border,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: activeAccent,
+        linearTrackColor: borderColor,
       ),
     );
   }
 
-  // static final: список создаётся один раз, а не при каждом build.
   static final List<BoxShadow> premiumShadow = [
     BoxShadow(
       color: Colors.black.withValues(alpha: 0.04),

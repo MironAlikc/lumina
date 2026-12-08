@@ -14,7 +14,6 @@ import 'package:lumina/features/transactions/presentation/cubits/history_state.d
 import 'package:lumina/features/transactions/presentation/widgets/transaction_tile.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
-/// Сливер с последними операциями. Записи кубит уже отсортировал по дате.
 class RecentTransactionsList extends StatelessWidget {
   const RecentTransactionsList({super.key, this.limit = 5});
 
@@ -24,19 +23,28 @@ class RecentTransactionsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final catState = context.watch<CategoriesCubit>().state;
     final symbol = context.select((CurrencyCubit c) => c.state.symbol);
-    // Старые названия категорий переводит в id миграция в CategoriesCubit,
-    // поэтому здесь достаточно поиска по id.
     final byId = <String, CustomCategory>{
       if (catState is CategoriesLoaded)
         for (final c in catState.categories) c.id: c,
     };
 
+    // Deliberately ignores History's type/category/search filters: the
+    // dashboard always shows the latest operations of the selected month.
     return BlocBuilder<HistoryCubit, HistoryState>(
       buildWhen: (p, n) =>
-          !listEquals(p.filteredRecords, n.filteredRecords) ||
-          p.allRecords.isEmpty != n.allRecords.isEmpty,
+          p.selectedMonth != n.selectedMonth ||
+          p.selectedYear != n.selectedYear ||
+          !listEquals(p.allRecords, n.allRecords),
       builder: (context, state) {
-        final items = state.filteredRecords.take(limit).toList();
+        // allRecords is already sorted newest-first by HistoryCubit.
+        final items = state.allRecords
+            .where(
+              (r) =>
+                  r.date.year == state.selectedYear &&
+                  r.date.month == state.selectedMonth,
+            )
+            .take(limit)
+            .toList();
 
         if (items.isEmpty) {
           return SliverToBoxAdapter(
@@ -46,16 +54,24 @@ class RecentTransactionsList extends StatelessWidget {
 
         return SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverList.separated(
+          sliver: SliverList.builder(
             itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final entity = items[index];
-              return TransactionTile(
-                key: ValueKey(entity.id),
-                record: HistoryExpenseModel.fromEntity(entity),
-                category: byId[entity.category],
-                currencySymbol: symbol,
+              final keyValue = entity.id.isNotEmpty
+                  ? entity.id
+                  : '${entity.date.millisecondsSinceEpoch}_${entity.price}_$index';
+
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: index < items.length - 1 ? 8 : 0,
+                ),
+                child: TransactionTile(
+                  key: ValueKey(keyValue),
+                  record: HistoryExpenseModel.fromEntity(entity),
+                  category: byId[entity.category],
+                  currencySymbol: symbol,
+                ),
               );
             },
           ),
@@ -68,20 +84,24 @@ class RecentTransactionsList extends StatelessWidget {
 class _EmptyRecent extends StatelessWidget {
   const _EmptyRecent({required this.firstRun});
 
-  /// true: операций нет вообще, предлагаем добавить первую.
   final bool firstRun;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
       decoration: BoxDecoration(
-        color: LuminaColors.surface,
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: LuminaTheme.premiumShadow,
+        boxShadow: isDark ? const [] : LuminaTheme.premiumShadow,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -89,8 +109,8 @@ class _EmptyRecent extends StatelessWidget {
           Text(
             firstRun ? loc.noTransactionsYet : loc.noExpensesForPeriod,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: LuminaColors.textSecondary,
+            style: TextStyle(
+              color: secondaryText,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
