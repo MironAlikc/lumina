@@ -1,4 +1,4 @@
-package com.example.lumina
+package ua.mironyuk.lumina
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

@@ -13,6 +13,7 @@ class CalculateSpendingPaceUseCase {
     required int year,
     required int month,
     required DateTime now,
+    double spentToday = 0,
   }) {
     final isCurrentMonth = now.year == year && now.month == month;
     final daysInMonth = DateTime(year, month + 1, 0).day;
@@ -22,9 +23,16 @@ class CalculateSpendingPaceUseCase {
     var isAheadOfPlan = false;
 
     if (limit > 0 && isCurrentMonth) {
-      final remaining = limit - spent;
-      if (remaining > 0 && daysLeft > 0) {
-        safeToSpendToday = (remaining / daysLeft).floorToDouble();
+      // Today's allowance is fixed at the start of the day: what was left
+      // before today, split over the days left. Today's own spending then
+      // comes out of that allowance in full; it is not spread over the
+      // rest of the month, or "can spend today" would barely move after
+      // a purchase.
+      final leftAtStartOfDay = limit - (spent - spentToday);
+      if (leftAtStartOfDay > 0 && daysLeft > 0) {
+        final dailyBudget = leftAtStartOfDay / daysLeft;
+        final leftToday = dailyBudget - spentToday;
+        if (leftToday > 0) safeToSpendToday = leftToday.floorToDouble();
       }
       // Even spread up to and including today.
       final expectedByToday = limit * now.day / daysInMonth;

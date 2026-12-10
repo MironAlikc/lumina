@@ -12,6 +12,7 @@ import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart
 import 'package:lumina/features/settings/presentation/cubits/language_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 
 /// First run: welcome + language → balances + currency → monthly limit.
 /// Every step can be skipped; nothing is required to start using the app.
@@ -608,6 +609,7 @@ class _AmountField extends StatelessWidget {
       textInputAction: TextInputAction.next,
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+        const MoneyLengthFormatter(),
         LengthLimitingTextInputFormatter(14),
       ],
       style: const TextStyle(

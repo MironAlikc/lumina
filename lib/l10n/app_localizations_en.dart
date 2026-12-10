@@ -400,6 +400,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String goalsDeleteRefund(String amount) {
+    return '$amount has been saved. It will go back to the account:';
+  }
+
+  @override
   String get goalsDelete => 'Delete';
 
   @override
@@ -1067,4 +1072,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String proYearlyMonthly(String price) {
     return 'just $price / month';
   }
+
+  @override
+  String get legalPrivacy => 'Privacy Policy';
+
+  @override
+  String get legalTerms => 'Terms of Use';
+
+  @override
+  String get proFeatureReceiptsHintQr =>
+      'Scan the receipt QR code — the purchase is added for you';
 }

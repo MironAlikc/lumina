@@ -399,6 +399,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String goalsDeleteRefund(String amount) {
+    return 'Накопичено $amount. Гроші повернуться на рахунок:';
+  }
+
+  @override
   String get goalsDelete => 'Видалити';
 
   @override
@@ -1070,4 +1075,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String proYearlyMonthly(String price) {
     return 'лише $price / міс';
   }
+
+  @override
+  String get legalPrivacy => 'Політика конфіденційності';
+
+  @override
+  String get legalTerms => 'Умови використання';
+
+  @override
+  String get proFeatureReceiptsHintQr =>
+      'Відскануйте QR-код чека — покупка додасться сама';
 }

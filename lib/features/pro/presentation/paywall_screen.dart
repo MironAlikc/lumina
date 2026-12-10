@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lumina/core/constants/legal_links.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
@@ -114,7 +115,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
       (ProFeature.monobank, Icons.sync_alt_rounded, loc.proFeatureMono,
           loc.proFeatureMonoHint),
       (ProFeature.receipts, Icons.document_scanner_rounded,
-          loc.proFeatureReceipts, loc.proFeatureReceiptsHint),
+          loc.proFeatureReceipts,
+          // Photo recognition is iOS-only; Android scans the fiscal QR.
+          Theme.of(context).platform == TargetPlatform.iOS
+              ? loc.proFeatureReceiptsHint
+              : loc.proFeatureReceiptsHintQr),
       (ProFeature.budgets, Icons.pie_chart_outline_rounded,
           loc.proFeatureBudgets, loc.proFeatureBudgetsHint),
       (ProFeature.backup, Icons.cloud_sync_rounded, loc.proFeatureBackup,
@@ -253,6 +258,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         fontSize: 11.5,
                         color: palette.textSecondary,
                       ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _LegalLink(
+                          label: loc.legalTerms,
+                          url: LegalLinks.terms,
+                        ),
+                        Text(
+                          '·',
+                          style: TextStyle(color: palette.textSecondary),
+                        ),
+                        _LegalLink(
+                          label: loc.legalPrivacy,
+                          url: LegalLinks.privacy,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -536,6 +558,29 @@ class _ActiveBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LegalLink extends StatelessWidget {
+  const _LegalLink({required this.label, required this.url});
+
+  final String label;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () => LegalLinks.open(url),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(0, 36),
+        textStyle: const TextStyle(
+          fontSize: 12,
+          decoration: TextDecoration.underline,
+        ),
+      ),
+      child: Text(label),
     );
   }
 }

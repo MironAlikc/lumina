@@ -82,7 +82,15 @@ class AccountRepositoryImpl implements IAccountRepository {
     final k = reverse ? -1.0 : 1.0;
     final src = t.accountId;
 
-    if (src == null) return {};
+    if (src == null) {
+      // Money coming back into an account from outside the ledger
+      // (e.g. savings returned when a goal is deleted).
+      final dst = t.targetAccountId;
+      if (t.type == TransactionType.transfer && dst != null) {
+        return {dst: k * t.price};
+      }
+      return {};
+    }
 
     return switch (t.type) {
       TransactionType.income => {src: k * t.price},

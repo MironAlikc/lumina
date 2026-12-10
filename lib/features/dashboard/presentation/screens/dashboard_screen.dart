@@ -17,6 +17,7 @@ import 'package:lumina/features/dashboard/presentation/widgets/dashboard_balance
 import 'package:lumina/features/dashboard/presentation/widgets/dashboard_header_widget.dart';
 import 'package:lumina/features/dashboard/presentation/widgets/recent_transactions_list.dart';
 import 'package:lumina/features/pro/presentation/pro_cubit.dart';
+import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -39,6 +40,19 @@ class DashboardScreen extends StatelessWidget {
       ..changeCategoryFilter(null)
       ..changeFilter(type);
     context.go('/history');
+  }
+
+  static double _spentOn(List<HistoryExpense> records, DateTime day) {
+    var sum = 0.0;
+    for (final r in records) {
+      if (r.isExpense &&
+          r.date.year == day.year &&
+          r.date.month == day.month &&
+          r.date.day == day.day) {
+        sum += r.price;
+      }
+    }
+    return sum;
   }
 
   Future<void> _refresh(BuildContext context) async {
@@ -110,15 +124,18 @@ class DashboardScreen extends StatelessWidget {
                               p.totalExpenses != n.totalExpenses ||
                               p.budgetLimit != n.budgetLimit ||
                               p.selectedMonth != n.selectedMonth ||
-                              p.selectedYear != n.selectedYear,
+                              p.selectedYear != n.selectedYear ||
+                              !identical(p.allRecords, n.allRecords),
                           builder: (context, s) {
                             final summary = _dashboardRepo.fromHistoryState(s);
+                            final now = DateTime.now();
                             final pace = _calculatePace(
                               limit: summary.budgetLimit,
                               spent: summary.expenses,
+                              spentToday: _spentOn(s.allRecords, now),
                               year: s.selectedYear,
                               month: s.selectedMonth,
-                              now: DateTime.now(),
+                              now: now,
                             );
                             return DashboardBalanceCard(
                               accountsTotal: accountState.accounts.isEmpty

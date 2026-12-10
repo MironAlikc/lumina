@@ -18,6 +18,7 @@ import 'package:lumina/features/categories/presentation/cubits/categories_state.
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 
 const _warningColor = Color(0xFFF59E0B);
 
@@ -621,6 +622,7 @@ class _BudgetEditorState extends State<_BudgetEditor> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+              const MoneyLengthFormatter(),
             ],
             onChanged: (_) {
               if (_error) setState(() => _error = false);

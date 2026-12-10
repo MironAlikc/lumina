@@ -17,6 +17,7 @@ import 'package:lumina/features/transactions/domain/entities/history_expense.dar
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 
 class ConfirmReceiptScreen extends StatelessWidget {
   const ConfirmReceiptScreen({super.key, required this.receipt});
@@ -222,6 +223,7 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+              const MoneyLengthFormatter(),
             ],
             decoration: _decoration(loc.amountLabel, isDark, suffix: symbol),
           ),

@@ -53,7 +53,7 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
 
     if (rawName.isEmpty) {
       HapticFeedback.heavyImpact();
-      setState(() => _errorMessage = loc.amountRequired);
+      setState(() => _errorMessage = loc.accountNameRequired);
       return;
     }
 
@@ -88,8 +88,9 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
     if (saved) {
       Navigator.pop(context);
     } else {
+      // Duplicates are caught above; anything left is a save error.
       HapticFeedback.heavyImpact();
-      setState(() => _errorMessage = loc.categoryAlreadyExists);
+      setState(() => _errorMessage = loc.saveFailed);
     }
   }
 
@@ -157,7 +158,9 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: LuminaColors.errorSoft,
+                    color: isDark
+                        ? LuminaColors.error.withValues(alpha: 0.14)
+                        : LuminaColors.errorSoft,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: LuminaColors.error),
                   ),
@@ -172,8 +175,10 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(
-                            color: LuminaColors.errorDeep,
+                          style: TextStyle(
+                            color: isDark
+                                ? LuminaColors.error
+                                : LuminaColors.errorDeep,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/utils/money.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
 import 'package:lumina/core/widgets/lumina_empty_state.dart';
 import 'package:lumina/features/accounts/domain/entities/account.dart';
@@ -480,6 +481,7 @@ class _QuickTransferDialogState extends State<_QuickTransferDialog> {
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [MoneyLengthFormatter()],
             decoration: InputDecoration(
               labelText: loc.amountLabel,
               errorText: _amountError ? loc.amountRequired : null,
@@ -629,6 +631,7 @@ class _AccountEditorDialogState extends State<_AccountEditorDialog> {
               decimal: true,
               signed: true,
             ),
+            inputFormatters: const [MoneyLengthFormatter()],
             decoration: InputDecoration(
               labelText: loc.accountBalance,
               errorText: _balanceError ? loc.invalidNumber : null,
