@@ -170,6 +170,18 @@ abstract final class LuminaTheme {
         color: activeAccent,
         linearTrackColor: borderColor,
       ),
+      // One look for every switch (Expense/Income, currency…), matching the
+      // History filter: solid teal when selected.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: surface,
+          foregroundColor: textMain,
+          selectedBackgroundColor: LuminaColors.accent,
+          selectedForegroundColor: Colors.white,
+          side: BorderSide(color: borderColor),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
     );
   }
 

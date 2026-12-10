@@ -106,4 +106,31 @@ void main() {
     expect(p.safeToSpendToday, 0);
     expect(p.ratio, 0);
   });
+
+  test("today's spending comes out of today's allowance in full", () {
+    // 9 Dec: 23 days left. 7 000 spent before today, 500 today.
+    // Allowance at the start of the day: (20000 - 7000) / 23 = 565.2;
+    // after the 500 purchase 65 is left for today.
+    final p = calc(
+      limit: 20000,
+      spent: 7500,
+      spentToday: 500,
+      year: 2026,
+      month: 12,
+      now: DateTime(2026, 12, 9, 23),
+    );
+    expect(p.safeToSpendToday, 65);
+  });
+
+  test('overspending today leaves nothing for today, not a negative', () {
+    final p = calc(
+      limit: 20000,
+      spent: 8000,
+      spentToday: 1500,
+      year: 2026,
+      month: 12,
+      now: DateTime(2026, 12, 9),
+    );
+    expect(p.safeToSpendToday, 0);
+  });
 }

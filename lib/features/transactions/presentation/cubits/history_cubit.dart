@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/recurring/domain/repositories/recurring_repository.dart';
@@ -18,6 +18,27 @@ class HistoryCubit extends Cubit<HistoryState> {
         _recurringRepository = recurringRepository,
         super(HistoryState.initial()) {
     loadRecords();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  late final AppLifecycleListener _lifecycle;
+  DateTime _loadedOn = DateTime.now();
+
+  /// Back in the app on a new day: post today's recurring payments and
+  /// refresh "can spend today", which depend on the date.
+  void _onResume() {
+    final now = DateTime.now();
+    if (now.year != _loadedOn.year ||
+        now.month != _loadedOn.month ||
+        now.day != _loadedOn.day) {
+      loadRecords();
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _lifecycle.dispose();
+    return super.close();
   }
 
   final IHistoryRepository _repository;
@@ -72,6 +93,7 @@ class HistoryCubit extends Cubit<HistoryState> {
   Future<void> loadRecords() async {
     if (isClosed || _loading) return;
     _loading = true;
+    _loadedOn = DateTime.now();
     try {
       emit(state.copyWith(isLoading: true));
 

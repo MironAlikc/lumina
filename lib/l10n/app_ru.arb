@@ -169,6 +169,7 @@
       "title": { "type": "String" }
     }
   },
+  "goalsDeleteRefund": "Накоплено {amount}. Деньги вернутся на счёт:",
   "goalsDelete": "Удалить",
   "exportColId": "ID",
   "exportColDate": "Дата",
@@ -396,5 +397,8 @@
   "proSave": "Выгода {percent}%",
   "@proSave": { "placeholders": { "percent": { "type": "String" } } },
   "proYearlyMonthly": "всего {price} / мес",
-  "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } }
+  "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } },
+  "legalPrivacy": "Политика конфиденциальности",
+  "legalTerms": "Условия использования",
+  "proFeatureReceiptsHintQr": "Отсканируйте QR-код чека — покупка добавится сама"
 }

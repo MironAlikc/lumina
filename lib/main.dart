@@ -20,6 +20,7 @@ import 'package:lumina/features/settings/presentation/cubits/language_cubit.dart
 import 'package:lumina/features/settings/presentation/cubits/theme_cubit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+// идентификатор ua.mironyuk.lumina
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();

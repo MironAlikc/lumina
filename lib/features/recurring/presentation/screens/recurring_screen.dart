@@ -19,6 +19,7 @@ import 'package:lumina/features/recurring/presentation/cubits/recurring_state.da
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 
 typedef _RecurringInput = ({
   String name,
@@ -552,13 +553,6 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             width: double.infinity,
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: LuminaColors.primary,
-                selectedForegroundColor: Colors.white,
-                foregroundColor: mainText,
-                side: BorderSide(color: secondaryText.withValues(alpha: 0.3)),
-                textStyle: const TextStyle(fontWeight: FontWeight.w600),
-              ),
               segments: [
                 ButtonSegment(value: false, label: Text(loc.expense)),
                 ButtonSegment(value: true, label: Text(loc.incomeType)),
@@ -595,6 +589,7 @@ class _RecurringEditorState extends State<_RecurringEditor> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+              const MoneyLengthFormatter(),
             ],
             onChanged: (_) {
               if (_priceError) setState(() => _priceError = false);

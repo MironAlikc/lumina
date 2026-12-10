@@ -835,6 +835,12 @@ abstract class AppLocalizations {
   /// **'Delete «{title}» and its progress?'**
   String goalsDeleteConfirm(String title);
 
+  /// No description provided for @goalsDeleteRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} has been saved. It will go back to the account:'**
+  String goalsDeleteRefund(String amount);
+
   /// No description provided for @goalsDelete.
   ///
   /// In en, this message translates to:
@@ -1992,6 +1998,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'just {price} / month'**
   String proYearlyMonthly(String price);
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get legalTerms;
+
+  /// No description provided for @proFeatureReceiptsHintQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the receipt QR code — the purchase is added for you'**
+  String get proFeatureReceiptsHintQr;
 }
 
 class _AppLocalizationsDelegate

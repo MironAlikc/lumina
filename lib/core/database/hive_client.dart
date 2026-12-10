@@ -15,15 +15,12 @@ class HiveClient {
   static const goalsBox = 'savings_goals_box';
   static const budgetsBox = 'budgets_box';
   static const recurringBox = 'recurring_expenses_box';
-
-  /// typeId -> тип модели: ловит два адаптера с одним номером.
   static final _adapterOwners = <int, Type>{};
 
   Future<void> init() async {
     _registerAdapters();
 
     try {
-      // Боксы независимы, открываем параллельно: старт быстрее.
       await Future.wait([
         _openTyped<HistoryExpenseModel>(historyBox),
         _openTyped<AccountModel>(accountsBox),
@@ -35,7 +32,6 @@ class HiveClient {
       ]);
     } catch (e, st) {
       debugPrint('HiveClient initialization failed: $e\n$st');
-      // Закрываем только в памяти: файлы на диске не трогаем.
       await Hive.close();
       rethrow;
     }

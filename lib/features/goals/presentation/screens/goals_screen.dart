@@ -19,11 +19,13 @@ import 'package:lumina/features/transactions/domain/entities/history_expense.dar
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:uuid/uuid.dart';
+import 'package:lumina/core/utils/money_length_formatter.dart';
 
 const _icons = ['🎯', '✈️', '💻', '🚗', '🏠', '🎁'];
 
 typedef _NewGoal = ({String title, double target, String icon});
 typedef _DepositInput = ({double amount, String? accountId});
+typedef _DeleteGoalResult = ({String? refundTo});
 
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({super.key});
@@ -105,19 +107,41 @@ class _GoalsView extends StatelessWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, GoalExpense goal) async {
+  Future<void> _delete(
+    BuildContext context,
+    GoalExpense goal,
+    String symbol,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final loc = AppLocalizations.of(context)!;
     final cubit = context.read<GoalsCubit>();
+    final history = context.read<HistoryCubit>();
 
-    final confirmed = await showLuminaDialog<bool>(
+    final result = await showLuminaDialog<_DeleteGoalResult>(
       context: context,
-      child: _DeleteGoalDialog(title: goal.title),
+      child: _DeleteGoalDialog(goal: goal, symbol: symbol),
     );
-    if (confirmed != true) return;
+    if (result == null) return;
 
     HapticFeedback.mediumImpact();
     try {
+      // Saved money is still the user's: return it to an account before
+      // the goal disappears, or it would vanish from the total balance.
+      final refundTo = result.refundTo;
+      if (goal.currentAmount > 0 && refundTo != null) {
+        await history.addRecord(
+          HistoryExpense(
+            id: const Uuid().v4(),
+            date: DateTime.now(),
+            productName: goal.title,
+            price: goal.currentAmount,
+            category: IGoalRepository.goalsCategoryId,
+            type: 'transfer',
+            isSynced: false,
+            targetAccountId: refundTo,
+          ),
+        );
+      }
       await cubit.deleteGoal(goal.id);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(loc.saveFailed)));
@@ -164,7 +188,7 @@ class _GoalsView extends StatelessWidget {
                           symbol: symbol,
                           isDark: isDark,
                           onDeposit: () => _deposit(context, goal, symbol),
-                          onDelete: () => _delete(context, goal),
+                          onDelete: () => _delete(context, goal, symbol),
                         );
                       },
                     ),
@@ -436,6 +460,7 @@ class _CreateGoalDialogState extends State<_CreateGoalDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+              const MoneyLengthFormatter(),
             ],
             onChanged: (_) {
               if (_targetError) setState(() => _targetError = false);
@@ -599,6 +624,7 @@ class _DepositDialogState extends State<_DepositDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s]')),
+              const MoneyLengthFormatter(),
             ],
             onChanged: (_) {
               if (_error) setState(() => _error = false);
@@ -641,17 +667,31 @@ class _DepositDialogState extends State<_DepositDialog> {
   }
 }
 
-class _DeleteGoalDialog extends StatelessWidget {
-  const _DeleteGoalDialog({required this.title});
+class _DeleteGoalDialog extends StatefulWidget {
+  const _DeleteGoalDialog({required this.goal, required this.symbol});
 
-  final String title;
+  final GoalExpense goal;
+  final String symbol;
+
+  @override
+  State<_DeleteGoalDialog> createState() => _DeleteGoalDialogState();
+}
+
+class _DeleteGoalDialogState extends State<_DeleteGoalDialog> {
+  String? _accountId;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accounts = context.watch<AccountCubit>().state.accounts;
+    final accountId = ReceiptAccountPicker.resolve(accounts, _accountId);
+    final saved = widget.goal.currentAmount;
+    final secondary =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -667,19 +707,30 @@ class _DeleteGoalDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            loc.goalsDeleteConfirm(title),
-            style: TextStyle(
-              color: isDark
-                  ? LuminaColors.darkTextSecondary
-                  : LuminaColors.textSecondary,
-            ),
+            loc.goalsDeleteConfirm(widget.goal.title),
+            style: TextStyle(color: secondary),
           ),
+          if (saved > 0 && accounts.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              loc.goalsDeleteRefund(
+                Money.format(saved, locale, symbol: widget.symbol),
+              ),
+              style: TextStyle(color: secondary),
+            ),
+            const SizedBox(height: 8),
+            ReceiptAccountPicker(
+              accounts: accounts,
+              value: accountId,
+              onChanged: (id) => setState(() => _accountId = id),
+            ),
+          ],
           const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
+                  onPressed: () => Navigator.of(context).pop(),
                   child: Text(loc.goalsCancel),
                 ),
               ),
@@ -689,7 +740,8 @@ class _DeleteGoalDialog extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: LuminaColors.error,
                   ),
-                  onPressed: () => Navigator.of(context).pop(true),
+                  onPressed: () => Navigator.of(context)
+                      .pop<_DeleteGoalResult>((refundTo: accountId)),
                   child: Text(loc.goalsDelete),
                 ),
               ),

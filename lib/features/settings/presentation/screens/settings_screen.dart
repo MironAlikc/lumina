@@ -20,6 +20,7 @@ import 'package:lumina/features/settings/presentation/widgets/theme_settings_til
 import 'package:lumina/features/settings/presentation/widgets/app_lock_tile.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
+import 'package:lumina/core/constants/legal_links.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -125,6 +126,12 @@ class SettingsScreen extends StatelessWidget {
                 const LanguageSettingsTile(),
                 const ThemeSettingsTile(),
                 const AppLockTile(),
+                SettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  iconColor: LuminaColors.textSecondary,
+                  title: loc.legalPrivacy,
+                  onTap: () => LegalLinks.open(LegalLinks.privacy),
+                ),
               ],
             ),
           ),

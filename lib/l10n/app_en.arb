@@ -169,6 +169,12 @@
       "title": { "type": "String" }
     }
   },
+  "goalsDeleteRefund": "{amount} has been saved. It will go back to the account:",
+  "@goalsDeleteRefund": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
   "goalsDelete": "Delete",
   "exportColId": "ID",
   "exportColDate": "Date",
@@ -400,5 +406,8 @@
   "proSave": "Save {percent}%",
   "@proSave": { "placeholders": { "percent": { "type": "String" } } },
   "proYearlyMonthly": "just {price} / month",
-  "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } }
+  "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } },
+  "legalPrivacy": "Privacy Policy",
+  "legalTerms": "Terms of Use",
+  "proFeatureReceiptsHintQr": "Scan the receipt QR code — the purchase is added for you"
 }
