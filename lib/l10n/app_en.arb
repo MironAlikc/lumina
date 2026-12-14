@@ -409,5 +409,12 @@
   "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } },
   "legalPrivacy": "Privacy Policy",
   "legalTerms": "Terms of Use",
-  "proFeatureReceiptsHintQr": "Scan the receipt QR code — the purchase is added for you"
+  "proFeatureReceiptsHintQr": "Scan the receipt QR code — the purchase is added for you",
+  "appVersionLabel": "Version {version}",
+  "@appVersionLabel": { "placeholders": { "version": { "type": "String" } } },
+  "reviewAccessTitle": "Access code",
+  "reviewAccessHint": "Enter the code",
+  "reviewAccessApply": "Apply",
+  "reviewAccessDone": "Pro is now unlocked on this device",
+  "reviewAccessWrong": "Invalid code"
 }

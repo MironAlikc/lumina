@@ -1082,4 +1082,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get proFeatureReceiptsHintQr =>
       'Scan the receipt QR code — the purchase is added for you';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get reviewAccessTitle => 'Access code';
+
+  @override
+  String get reviewAccessHint => 'Enter the code';
+
+  @override
+  String get reviewAccessApply => 'Apply';
+
+  @override
+  String get reviewAccessDone => 'Pro is now unlocked on this device';
+
+  @override
+  String get reviewAccessWrong => 'Invalid code';
 }

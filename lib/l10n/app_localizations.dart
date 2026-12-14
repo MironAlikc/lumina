@@ -2016,6 +2016,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan the receipt QR code — the purchase is added for you'**
   String get proFeatureReceiptsHintQr;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String appVersionLabel(String version);
+
+  /// No description provided for @reviewAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access code'**
+  String get reviewAccessTitle;
+
+  /// No description provided for @reviewAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get reviewAccessHint;
+
+  /// No description provided for @reviewAccessApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get reviewAccessApply;
+
+  /// No description provided for @reviewAccessDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro is now unlocked on this device'**
+  String get reviewAccessDone;
+
+  /// No description provided for @reviewAccessWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid code'**
+  String get reviewAccessWrong;
 }
 
 class _AppLocalizationsDelegate

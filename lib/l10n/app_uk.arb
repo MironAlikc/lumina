@@ -400,5 +400,11 @@
   "@proYearlyMonthly": { "placeholders": { "price": { "type": "String" } } },
   "legalPrivacy": "Політика конфіденційності",
   "legalTerms": "Умови використання",
-  "proFeatureReceiptsHintQr": "Відскануйте QR-код чека — покупка додасться сама"
+  "proFeatureReceiptsHintQr": "Відскануйте QR-код чека — покупка додасться сама",
+  "appVersionLabel": "Версія {version}",
+  "reviewAccessTitle": "Код доступу",
+  "reviewAccessHint": "Введіть код",
+  "reviewAccessApply": "Застосувати",
+  "reviewAccessDone": "Pro розблоковано на цьому пристрої",
+  "reviewAccessWrong": "Невірний код"
 }

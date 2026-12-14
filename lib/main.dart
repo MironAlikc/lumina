@@ -7,6 +7,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lumina/app.dart';
 import 'package:lumina/core/database/data_migrations.dart';
+import 'package:lumina/core/database/demo_seeder.dart';
 import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/services/notification_service.dart';
@@ -73,6 +74,7 @@ Future<Widget> _bootstrap() async {
   ]);
 
   await DataMigrations.run();
+  await DemoSeeder.run();
   await OnboardingStore.skipForExistingUsers();
 
   await sl.reset();

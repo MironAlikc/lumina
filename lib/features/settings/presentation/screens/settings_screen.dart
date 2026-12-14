@@ -7,6 +7,7 @@ import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/features/bank_sync/data/monobank_sync_service.dart';
 import 'package:lumina/features/budgets/presentation/widgets/budget_limit_tile.dart';
+import 'package:lumina/features/pro/data/pro_service.dart';
 import 'package:lumina/features/pro/presentation/pro_cubit.dart';
 import 'package:lumina/features/pro/presentation/pro_gate.dart';
 import 'package:lumina/features/settings/presentation/widgets/backup_settings_tile.dart';
@@ -132,6 +133,8 @@ class SettingsScreen extends StatelessWidget {
                   title: loc.legalPrivacy,
                   onTap: () => LegalLinks.open(LegalLinks.privacy),
                 ),
+                const SizedBox(height: 24),
+                const _VersionFooter(),
               ],
             ),
           ),
@@ -240,6 +243,120 @@ class _ProBanner extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// App version at the bottom of Settings. Five taps open the reviewer
+/// access-code field (see "App access" in Play Console / App Review notes).
+class _VersionFooter extends StatefulWidget {
+  const _VersionFooter();
+
+  // Keep in sync with `version:` in pubspec.yaml.
+  static const version = '1.0.0';
+
+  @override
+  State<_VersionFooter> createState() => _VersionFooterState();
+}
+
+class _VersionFooterState extends State<_VersionFooter> {
+  int _taps = 0;
+  DateTime _lastTap = DateTime(0);
+
+  void _onTap() {
+    final now = DateTime.now();
+    // Taps must be quick, so the field does not open by accident.
+    _taps = now.difference(_lastTap) < const Duration(seconds: 2) ? _taps + 1 : 1;
+    _lastTap = now;
+    if (_taps >= 5) {
+      _taps = 0;
+      _openCodeDialog();
+    }
+  }
+
+  Future<void> _openCodeDialog() async {
+    final loc = AppLocalizations.of(context)!;
+    final code = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ReviewCodeDialog(),
+    );
+    if (code == null || !mounted) return;
+
+    final ok = await sl<ProService>().redeemReviewCode(code);
+    if (!mounted) return;
+    if (ok) {
+      context.read<ProCubit>().markPro();
+      HapticFeedback.mediumImpact();
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? loc.reviewAccessDone : loc.reviewAccessWrong),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return Center(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          child: Text(
+            loc.appVersionLabel(_VersionFooter.version),
+            style: const TextStyle(
+              color: LuminaColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Owns its text controller, so it is disposed only after the dialog's
+/// closing animation has finished (disposing it right after `pop` crashes).
+class _ReviewCodeDialog extends StatefulWidget {
+  const _ReviewCodeDialog();
+
+  @override
+  State<_ReviewCodeDialog> createState() => _ReviewCodeDialogState();
+}
+
+class _ReviewCodeDialogState extends State<_ReviewCodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(loc.reviewAccessTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.characters,
+        decoration: InputDecoration(hintText: loc.reviewAccessHint),
+        onSubmitted: (v) => Navigator.of(context).pop(v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(loc.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(loc.reviewAccessApply),
+        ),
+      ],
     );
   }
 }
