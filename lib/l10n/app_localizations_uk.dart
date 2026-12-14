@@ -1085,4 +1085,24 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get proFeatureReceiptsHintQr =>
       'Відскануйте QR-код чека — покупка додасться сама';
+
+  @override
+  String appVersionLabel(String version) {
+    return 'Версія $version';
+  }
+
+  @override
+  String get reviewAccessTitle => 'Код доступу';
+
+  @override
+  String get reviewAccessHint => 'Введіть код';
+
+  @override
+  String get reviewAccessApply => 'Застосувати';
+
+  @override
+  String get reviewAccessDone => 'Pro розблоковано на цьому пристрої';
+
+  @override
+  String get reviewAccessWrong => 'Невірний код';
 }
