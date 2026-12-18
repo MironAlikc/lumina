@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lw_small_label">Можно сегодня</string>
+    <string name="lw_wide_label">Сегодня + быстрая запись</string>
+    <string name="lw_small_desc">Сколько можно потратить сегодня — одним взглядом</string>
+    <string name="lw_wide_desc">Сумма на сегодня и кнопка, чтобы добавить трату</string>
+</resources>

@@ -1,66 +1,183 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../history/data/models/history_expense_model.dart';
-import 'analytics_state.dart';
+import 'package:lumina/features/analytics/data/models/analytics_daily_point.dart';
+import 'package:lumina/features/analytics/domain/usecases/calculate_month_analytics.dart';
+import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
+import 'package:lumina/features/analytics/presentation/mappers/category_display_mapper.dart';
+import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
+import 'package:lumina/l10n/app_localizations.dart';
 
 class AnalyticsCubit extends Cubit<AnalyticsState> {
-  AnalyticsCubit()
-    : super(
-        AnalyticsState(
-          searchQuery: '',
-          categoryData: {},
-          totalSpent: 0.0,
-          insightMessage: 'Добавьте больше расходов для анализа трендов.',
-        ),
-      );
+  AnalyticsCubit({
+    required CalculateMonthAnalytics calculateMonthAnalytics,
+    CategoryDisplayMapper categoryDisplayMapper = const CategoryDisplayMapper(),
+  })  : _calculate = calculateMonthAnalytics,
+        _mapper = categoryDisplayMapper,
+        super(AnalyticsState.initial());
 
-  void executeSearch(String query) {
-    emit(state.copyWith(searchQuery: query));
+  final CalculateMonthAnalytics _calculate;
+  final CategoryDisplayMapper _mapper;
+
+  void toggleChartMode(bool isLine) {
+    if (state.isLineChartMode == isLine) return;
+    emit(state.copyWith(isLineChartMode: isLine));
   }
 
-  // Метод пересчета аналитики на основе актуального списка из HistoryCubit
-  void calculateAnalytics(List<HistoryExpenseModel> expenses) {
-    if (expenses.isEmpty) {
+  void calculateAnalytics(
+    List<HistoryExpenseModel> records,
+    List<CustomCategory> categories,
+    AppLocalizations loc,
+  ) {
+    _run(records, categories, loc, state.selectedDate);
+  }
+
+  void changeDate(
+    DateTime date,
+    List<HistoryExpenseModel> records,
+    List<CustomCategory> categories,
+    AppLocalizations loc,
+  ) {
+    _run(records, categories, loc, DateTime(date.year, date.month));
+  }
+
+  void _run(
+    List<HistoryExpenseModel> records,
+    List<CustomCategory> categories,
+    AppLocalizations loc,
+    DateTime selected,
+  ) {
+    if (isClosed) return;
+    try {
+      final report = _calculate(records: records, selected: selected);
+
+      final slices = [
+        for (final item in report.byCategory)
+          () {
+            final display = _mapper.resolve(
+              categoryId: item.categoryId,
+              storedName: item.storedName,
+              categories: categories,
+              loc: loc,
+            );
+            return AnalyticsSlice(
+              categoryId: item.categoryId,
+              name: display.name,
+              amount: item.amount,
+              colorHex: display.colorHex,
+              previousAmount: item.previousAmount,
+            );
+          }(),
+      ];
+      _ensureDistinctColors(slices);
+
+      final insight = slices.isEmpty
+          ? ''
+          : _insight(slices, report.totalSpent, loc) ??
+              loc.insightTopSpend(
+                slices.first.name,
+                slices.first.percentOf(report.totalSpent).toStringAsFixed(0),
+              );
+
       emit(
-        AnalyticsState(
-          searchQuery: state.searchQuery,
-          categoryData: {},
-          totalSpent: 0.0,
-          insightMessage: 'Нет данных для анализа.',
+        state.copyWith(
+          selectedDate: DateTime(report.year, report.month),
+          isLoading: false,
+          clearError: true,
+          insightMessage: insight,
+          totalSpent: report.totalSpent,
+          previousMonthTotal: report.previousMonthTotal,
+          averagePerDay: report.averagePerDay,
+          slices: slices,
+          dailyPoints: [
+            for (final d in report.daily)
+              AnalyticsDailyPoint(day: d.day, amount: d.amount),
+          ],
+          monthExpenses: report.monthExpenses,
         ),
       );
-      return;
+    } catch (e, st) {
+      debugPrint('Analytics calculation failed: $e\n$st');
+      emit(state.copyWith(isLoading: false, errorMessage: e.toString()));
     }
+  }
 
-    final double total = expenses.fold(0.0, (sum, item) => sum + item.price);
+  /// Changes smaller than this are noise, not news.
+  static const _minChangePercent = 15.0;
 
-    // Группируем по названию продуктов (ингредиентов)
-    final Map<String, double> grouped = {};
-    for (var exp in expenses) {
-      grouped[exp.productName] = (grouped[exp.productName] ?? 0.0) + exp.price;
-    }
-
-    // Генерация динамического умного инсайта
-    String insight =
-        'В этом месяце вы распределили бюджет на ${grouped.keys.length} категорий.';
-    if (total > 0) {
-      final topCategory = grouped.entries.fold<MapEntry<String, double>?>(
-        null,
-        (max, e) => max == null || e.value > max.value ? e : max,
-      );
-      if (topCategory != null) {
-        final percent = (topCategory.value / total) * 100;
-        insight =
-            '🔥 Больше всего вы тратите на "${topCategory.key}" (${percent.toStringAsFixed(0)}% от всех затрат). В этом месяце вы сэкономили 12% по сравнению с прошлым!';
+  /// The most useful thing to say about the month: the biggest noticeable
+  /// increase, otherwise the biggest saving; null falls back to "top spend".
+  /// A change only counts if it moves at least 5% of the month's spending.
+  static String? _insight(
+    List<AnalyticsSlice> slices,
+    double total,
+    AppLocalizations loc,
+  ) {
+    final minMove = total * 0.05;
+    AnalyticsSlice? grew;
+    AnalyticsSlice? dropped;
+    for (final s in slices) {
+      final change = s.changePercent;
+      if (change == null) continue;
+      final delta = s.amount - s.previousAmount;
+      if (change >= _minChangePercent && delta >= minMove) {
+        if (grew == null || delta > grew.amount - grew.previousAmount) {
+          grew = s;
+        }
+      } else if (change <= -_minChangePercent && -delta >= minMove) {
+        if (dropped == null ||
+            -delta > dropped.previousAmount - dropped.amount) {
+          dropped = s;
+        }
       }
     }
+    if (grew != null) {
+      return loc.insightCategoryGrew(
+        grew.name,
+        grew.changePercent!.round().toString(),
+      );
+    }
+    if (dropped != null) {
+      return loc.insightCategoryDropped(
+        dropped.name,
+        dropped.changePercent!.abs().round().toString(),
+      );
+    }
+    return null;
+  }
 
-    emit(
-      AnalyticsState(
-        searchQuery: state.searchQuery,
-        categoryData: grouped,
-        totalSpent: total,
-        insightMessage: insight,
-      ),
-    );
+  /// Запасная палитра для категорий с одинаковым цветом, чтобы сегменты
+  /// диаграммы и легенда не сливались.
+  static const List<int> _fallbackColors = [
+    0xFF6366F1, // indigo
+    0xFF0EA5E9, // sky
+    0xFF8B5CF6, // violet
+    0xFF14B8A6, // teal
+    0xFFEAB308, // yellow
+    0xFF84CC16, // lime
+    0xFFF43F5E, // rose
+    0xFF06B6D4, // cyan
+    0xFFA855F7, // purple
+    0xFF22C55E, // green
+  ];
+
+  static void _ensureDistinctColors(List<AnalyticsSlice> slices) {
+    final used = <int>{};
+    for (var i = 0; i < slices.length; i++) {
+      final s = slices[i];
+      if (used.add(s.colorHex)) continue;
+      final replacement = _fallbackColors.firstWhere(
+        (c) => !used.contains(c),
+        orElse: () => s.colorHex,
+      );
+      used.add(replacement);
+      slices[i] = AnalyticsSlice(
+        categoryId: s.categoryId,
+        name: s.name,
+        amount: s.amount,
+        colorHex: replacement,
+        previousAmount: s.previousAmount,
+      );
+    }
   }
 }

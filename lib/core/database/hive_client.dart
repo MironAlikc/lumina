@@ -1,67 +1,75 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lumina/features/accounts/data/models/account_model.dart';
+import 'package:lumina/features/budgets/data/models/budget_model.dart';
+import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/goals/data/models/goal_expense_model.dart';
+import 'package:lumina/features/recurring/data/models/recurring_expense_model.dart';
+import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 
 class HiveClient {
-  static const String boxName = 'lumina_expenses_box';
+  static const historyBox = 'history_box';
+  static const accountsBox = 'accounts_box';
+  static const settingsBox = 'settings_box';
+  static const categoriesBox = 'categories_box';
+  static const goalsBox = 'savings_goals_box';
+  static const budgetsBox = 'budgets_box';
+  static const recurringBox = 'recurring_expenses_box';
+  static final _adapterOwners = <int, Type>{};
 
   Future<void> init() async {
-    await Hive.initFlutter();
-    await Hive.openBox(boxName);
+    _registerAdapters();
 
-    final box = Hive.box(boxName);
-    if (box.isEmpty) {
-      final demo = [
-        {
-          'id': '1',
-          'date': DateTime(2026, 7, 1).millisecondsSinceEpoch,
-          'productName': 'Красный перец 2',
-          'price': 58.0,
-        },
-        {
-          'id': '2',
-          'date': DateTime(2026, 7, 1).millisecondsSinceEpoch,
-          'productName': 'киви 3',
-          'price': 62.0,
-        },
-        {
-          'id': '3',
-          'date': DateTime(2026, 7, 1).millisecondsSinceEpoch,
-          'productName': 'молоко',
-          'price': 39.0,
-        },
-        {
-          'id': '4',
-          'date': DateTime(2026, 7, 1).millisecondsSinceEpoch,
-          'productName': 'огурци',
-          'price': 12.0,
-        },
-        {
-          'id': '5',
-          'date': DateTime(2026, 6, 6).millisecondsSinceEpoch,
-          'productName': 'молоко 2',
-          'price': 90.0,
-        },
-        {
-          'id': '6',
-          'date': DateTime(2026, 6, 6).millisecondsSinceEpoch,
-          'productName': 'Банан',
-          'price': 46.0,
-        },
-        {
-          'id': '7',
-          'date': DateTime(2026, 6, 7).millisecondsSinceEpoch,
-          'productName': 'огурци',
-          'price': 65.0,
-        },
-        {
-          'id': '8',
-          'date': DateTime(2026, 6, 7).millisecondsSinceEpoch,
-          'productName': 'помидоры чери',
-          'price': 187.0,
-        },
-      ];
-      for (var e in demo) {
-        await box.put(e['id'], e);
-      }
+    try {
+      await Future.wait([
+        _openTyped<HistoryExpenseModel>(historyBox),
+        _openTyped<AccountModel>(accountsBox),
+        _openTyped<CustomCategory>(categoriesBox),
+        _openTyped<GoalExpenseModel>(goalsBox),
+        _openTyped<BudgetModel>(budgetsBox),
+        _openTyped<RecurringExpenseModel>(recurringBox),
+        _openUntyped(settingsBox),
+      ]);
+    } catch (e, st) {
+      debugPrint('HiveClient initialization failed: $e\n$st');
+      await Hive.close();
+      rethrow;
     }
+  }
+
+  void _registerAdapters() {
+    _register(TransactionTypeAdapter());
+    _register(HistoryExpenseModelAdapter());
+    _register(CustomCategoryAdapter());
+    _register(GoalExpenseModelAdapter());
+    _register(BudgetModelAdapter());
+    _register(RecurringExpenseModelAdapter());
+    _register(AccountModelAdapter());
+  }
+
+  void _register<T>(TypeAdapter<T> adapter) {
+    final owner = _adapterOwners[adapter.typeId];
+    if (owner != null && owner != T) {
+      final message =
+          'Hive typeId ${adapter.typeId} используют и $owner, и $T. '
+          'Запись $T будет падать: дайте моделям разные typeId.';
+      if (kDebugMode) throw StateError(message);
+      debugPrint(message);
+      return;
+    }
+    if (!Hive.isAdapterRegistered(adapter.typeId)) {
+      Hive.registerAdapter<T>(adapter);
+    }
+    _adapterOwners[adapter.typeId] = T;
+  }
+
+  Future<void> _openTyped<T>(String name) async {
+    if (Hive.isBoxOpen(name)) return;
+    await Hive.openBox<T>(name);
+  }
+
+  Future<void> _openUntyped(String name) async {
+    if (Hive.isBoxOpen(name)) return;
+    await Hive.openBox<dynamic>(name);
   }
 }

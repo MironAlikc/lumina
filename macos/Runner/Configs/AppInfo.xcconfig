@@ -8,7 +8,7 @@
 PRODUCT_NAME = lumina
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.lumina
+PRODUCT_BUNDLE_IDENTIFIER = ua.mironyuk.lumina
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Alexander Mironyuk. All rights reserved.

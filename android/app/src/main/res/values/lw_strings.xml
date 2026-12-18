@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lw_small_label">Safe to spend today</string>
+    <string name="lw_wide_label">Today + quick add</string>
+    <string name="lw_small_desc">How much you can spend today, at a glance</string>
+    <string name="lw_wide_desc">Today\'s amount and a button to add an expense</string>
+</resources>

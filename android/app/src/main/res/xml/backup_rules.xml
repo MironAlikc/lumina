@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The Monobank token lives in encrypted storage whose
+     key cannot move to another device: restoring it there breaks decryption,
+     so it is left out of backups. All other data is backed up. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+</full-backup-content>
