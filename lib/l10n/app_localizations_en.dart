@@ -1102,4 +1102,152 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewAccessWrong => 'Invalid code';
+
+  @override
+  String addTodayAfter(String amount) {
+    return 'Left for today after this: $amount';
+  }
+
+  @override
+  String get addTodayLimitReached => 'This uses up today\'s allowance';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get reportProblemHint => 'Email the developer — we read every message';
+
+  @override
+  String get reportProblemSubject => 'Lumina: problem report';
+
+  @override
+  String get reportProblemBody => 'What happened and what did you expect?';
+
+  @override
+  String reportProblemNoMail(String email) {
+    return 'No mail app found. Write to us: $email';
+  }
+
+  @override
+  String monoAutoAdded(int count) {
+    return 'Monobank: $count new operations added';
+  }
+
+  @override
+  String get dashMonoTitle => 'Connect Monobank';
+
+  @override
+  String get dashMonoHint => 'Card purchases will record themselves';
+
+  @override
+  String get historyViewList => 'List';
+
+  @override
+  String get historyViewCalendar => 'Calendar';
+
+  @override
+  String get historyViewTable => 'Table';
+
+  @override
+  String get reminderTitle => 'Reminder';
+
+  @override
+  String get reminderHintOff => 'Evening, if nothing is logged';
+
+  @override
+  String get reminderTime => 'Time';
+
+  @override
+  String get reminderNotifTitle => 'How was your day? 👀';
+
+  @override
+  String get reminderNotifBody => 'Log your spending — it takes 10 seconds';
+
+  @override
+  String get reminderPermissionDenied =>
+      'Allow notifications for Lumina in your phone settings';
+
+  @override
+  String get reminderPromptTitle => 'Remind you in the evening?';
+
+  @override
+  String get reminderPromptHint =>
+      'One notification, only on days you haven\'t logged anything';
+
+  @override
+  String get reminderPromptEnable => 'Turn on';
+
+  @override
+  String reminderHintOn(String time) {
+    return 'Daily at $time if nothing is logged';
+  }
+
+  @override
+  String reminderEnabled(String time) {
+    return 'Reminder at $time is on';
+  }
+
+  @override
+  String streakBudget(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days within limit',
+      one: '$count day within limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakLogging(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days in a row with entries',
+      one: '$count day in a row with entries',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakMilestoneBudget(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days within limit!',
+      one: '$count day within limit!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakMilestoneLogging(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days in a row!',
+      one: '$count day in a row!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakMilestoneBody => 'No overspending — keep it up.';
+
+  @override
+  String get streakInfoTitle => 'Streak';
+
+  @override
+  String get streakInfoBudget =>
+      'A day counts when you spend no more than the daily norm: your monthly limit divided by the days in the month. Today counts in the evening.';
+
+  @override
+  String get streakInfoLogging =>
+      'Days in a row when you logged something. Set a monthly limit and the streak will count days without overspending.';
+
+  @override
+  String get legalPrivacyShort => 'Privacy';
 }

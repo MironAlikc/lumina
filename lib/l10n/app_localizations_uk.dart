@@ -1105,4 +1105,161 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get reviewAccessWrong => 'Невірний код';
+
+  @override
+  String addTodayAfter(String amount) {
+    return 'Можна сьогодні після: $amount';
+  }
+
+  @override
+  String get addTodayLimitReached => 'Ліміт на сьогодні буде вичерпано';
+
+  @override
+  String get navSettings => 'Налаштування';
+
+  @override
+  String get reportProblem => 'Повідомити про проблему';
+
+  @override
+  String get reportProblemHint =>
+      'Лист розробнику — читаємо кожне повідомлення';
+
+  @override
+  String get reportProblemSubject => 'Lumina: проблема';
+
+  @override
+  String get reportProblemBody => 'Що сталося і що ви очікували?';
+
+  @override
+  String reportProblemNoMail(String email) {
+    return 'Поштовий застосунок не знайдено. Напишіть нам: $email';
+  }
+
+  @override
+  String monoAutoAdded(int count) {
+    return 'Monobank: додано нових операцій — $count';
+  }
+
+  @override
+  String get dashMonoTitle => 'Підключіть Monobank';
+
+  @override
+  String get dashMonoHint => 'Покупки з картки записуватимуться самі';
+
+  @override
+  String get historyViewList => 'Список';
+
+  @override
+  String get historyViewCalendar => 'Календар';
+
+  @override
+  String get historyViewTable => 'Таблиця';
+
+  @override
+  String get reminderTitle => 'Нагадування';
+
+  @override
+  String get reminderHintOff => 'Ввечері, якщо нічого не записано';
+
+  @override
+  String get reminderTime => 'Час';
+
+  @override
+  String get reminderNotifTitle => 'Як пройшов день? 👀';
+
+  @override
+  String get reminderNotifBody => 'Запишіть витрати — це 10 секунд';
+
+  @override
+  String get reminderPermissionDenied =>
+      'Дозвольте сповіщення для Lumina в налаштуваннях телефону';
+
+  @override
+  String get reminderPromptTitle => 'Нагадувати ввечері?';
+
+  @override
+  String get reminderPromptHint =>
+      'Одне сповіщення, лише в дні, коли нічого не записано';
+
+  @override
+  String get reminderPromptEnable => 'Увімкнути';
+
+  @override
+  String reminderHintOn(String time) {
+    return 'Щодня о $time, якщо нічого не записано';
+  }
+
+  @override
+  String reminderEnabled(String time) {
+    return 'Нагадування о $time увімкнено';
+  }
+
+  @override
+  String streakBudget(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня у межах ліміту',
+      many: '$count днів у межах ліміту',
+      few: '$count дні у межах ліміту',
+      one: '$count день у межах ліміту',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakLogging(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня поспіль із записами',
+      many: '$count днів поспіль із записами',
+      few: '$count дні поспіль із записами',
+      one: '$count день поспіль із записами',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakMilestoneBudget(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня у межах ліміту!',
+      many: '$count днів у межах ліміту!',
+      few: '$count дні у межах ліміту!',
+      one: '$count день у межах ліміту!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakMilestoneLogging(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня поспіль!',
+      many: '$count днів поспіль!',
+      few: '$count дні поспіль!',
+      one: '$count день поспіль!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakMilestoneBody => 'Без перевитрат — так тримати.';
+
+  @override
+  String get streakInfoTitle => 'Серія днів';
+
+  @override
+  String get streakInfoBudget =>
+      'День зараховується, якщо витрати за нього не більші за денну норму: місячний ліміт, поділений на кількість днів у місяці. Сьогоднішній день зараховується ввечері.';
+
+  @override
+  String get streakInfoLogging =>
+      'Дні поспіль, коли ви щось записали. Задайте місячний ліміт — і серія рахуватиме дні без перевитрат.';
+
+  @override
+  String get legalPrivacyShort => 'Конфіденційність';
 }

@@ -36,7 +36,8 @@ class CalculateSpendingPaceUseCase {
       }
       // Even spread up to and including today.
       final expectedByToday = limit * now.day / daysInMonth;
-      isAheadOfPlan = spent <= limit && spent > expectedByToday * aheadTolerance;
+      isAheadOfPlan =
+          spent <= limit && spent > expectedByToday * aheadTolerance;
     }
 
     return SpendingPace(

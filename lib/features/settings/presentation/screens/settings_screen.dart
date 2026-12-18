@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lumina/features/reminder/presentation/reminder_settings_tile.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/features/bank_sync/data/monobank_sync_service.dart';
@@ -22,6 +25,7 @@ import 'package:lumina/features/settings/presentation/widgets/app_lock_tile.dart
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_state.dart';
 import 'package:lumina/core/constants/legal_links.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -121,6 +125,7 @@ class SettingsScreen extends StatelessWidget {
                     context.pushNamed('recurring');
                   },
                 ),
+                const ReminderSettingsTiles(),
                 const ExportSettingsTile(),
                 const BackupSettingsTile(),
                 const CurrencySettingsTile(),
@@ -130,9 +135,10 @@ class SettingsScreen extends StatelessWidget {
                 SettingsTile(
                   icon: Icons.privacy_tip_outlined,
                   iconColor: LuminaColors.textSecondary,
-                  title: loc.legalPrivacy,
+                  title: loc.legalPrivacyShort,
                   onTap: () => LegalLinks.open(LegalLinks.privacy),
                 ),
+                const _ReportProblemTile(),
                 const SizedBox(height: 24),
                 const _VersionFooter(),
               ],
@@ -252,21 +258,21 @@ class _ProBanner extends StatelessWidget {
 class _VersionFooter extends StatefulWidget {
   const _VersionFooter();
 
-  // Keep in sync with `version:` in pubspec.yaml.
-  static const version = '1.0.0';
-
   @override
   State<_VersionFooter> createState() => _VersionFooterState();
 }
 
 class _VersionFooterState extends State<_VersionFooter> {
+  // Read from the build (pubspec.yaml `version:`), never hard-coded.
+  final Future<PackageInfo> _info = PackageInfo.fromPlatform();
   int _taps = 0;
   DateTime _lastTap = DateTime(0);
 
   void _onTap() {
     final now = DateTime.now();
     // Taps must be quick, so the field does not open by accident.
-    _taps = now.difference(_lastTap) < const Duration(seconds: 2) ? _taps + 1 : 1;
+    _taps =
+        now.difference(_lastTap) < const Duration(seconds: 2) ? _taps + 1 : 1;
     _lastTap = now;
     if (_taps >= 5) {
       _taps = 0;
@@ -304,11 +310,14 @@ class _VersionFooterState extends State<_VersionFooter> {
         onTap: _onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Text(
-            loc.appVersionLabel(_VersionFooter.version),
-            style: const TextStyle(
-              color: LuminaColors.textSecondary,
-              fontSize: 13,
+          child: FutureBuilder<PackageInfo>(
+            future: _info,
+            builder: (context, snap) => Text(
+              loc.appVersionLabel(snap.data?.version ?? '…'),
+              style: const TextStyle(
+                color: LuminaColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
           ),
         ),
@@ -357,6 +366,57 @@ class _ReviewCodeDialogState extends State<_ReviewCodeDialog> {
           child: Text(loc.reviewAccessApply),
         ),
       ],
+    );
+  }
+}
+
+/// Opens an email to support with the app version and system filled in,
+/// so a tester can report a problem without hunting for an address.
+class _ReportProblemTile extends StatelessWidget {
+  const _ReportProblemTile();
+
+  Future<void> _report(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final loc = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final locale = Localizations.localeOf(context).toString();
+
+    var version = '?';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      version = '${info.version} (${info.buildNumber})';
+    } catch (_) {}
+
+    final system = kIsWeb
+        ? 'web'
+        : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
+    final body = '${loc.reportProblemBody}\n\n\n'
+        '— — —\n'
+        'Lumina $version\n'
+        '$system\n'
+        'Locale: $locale';
+
+    final opened = await LegalLinks.email(
+      subject: loc.reportProblemSubject,
+      body: body,
+    );
+    if (!opened) {
+      messenger.showSnackBar(
+        SnackBar(
+            content: Text(loc.reportProblemNoMail(LegalLinks.supportEmail))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return SettingsTile(
+      icon: Icons.bug_report_outlined,
+      iconColor: LuminaColors.textSecondary,
+      title: loc.reportProblem,
+      subtitle: loc.reportProblemHint,
+      onTap: () => _report(context),
     );
   }
 }

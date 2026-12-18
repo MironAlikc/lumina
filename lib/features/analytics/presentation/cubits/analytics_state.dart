@@ -71,6 +71,7 @@ class AnalyticsState extends Equatable {
     if (prev == null || prev <= 0) return null;
     return (totalSpent - prev) / prev * 100;
   }
+
   final DateTime selectedDate;
   final bool isLoading;
   final String? errorMessage;

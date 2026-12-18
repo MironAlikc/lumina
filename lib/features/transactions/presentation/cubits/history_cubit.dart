@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/recurring/domain/repositories/recurring_repository.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
@@ -16,7 +18,7 @@ class HistoryCubit extends Cubit<HistoryState> {
     IRecurringRepository? recurringRepository,
   })  : _accountCubit = accountCubit,
         _recurringRepository = recurringRepository,
-        super(HistoryState.initial()) {
+        super(HistoryState.initial().copyWith(viewMode: _savedViewMode())) {
     loadRecords();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
   }
@@ -65,9 +67,26 @@ class HistoryCubit extends Cubit<HistoryState> {
     _refreshState();
   }
 
+  static const _viewModeKey = 'history_view_mode';
+
+  /// The History view the person used last; the list on first launch.
+  static HistoryViewMode _savedViewMode() {
+    if (!Hive.isBoxOpen(HiveClient.settingsBox)) return HistoryViewMode.list;
+    final name = Hive.box<dynamic>(HiveClient.settingsBox).get(_viewModeKey);
+    return HistoryViewMode.values.firstWhere(
+      (m) => m.name == name,
+      orElse: () => HistoryViewMode.list,
+    );
+  }
+
   void toggleViewMode(HistoryViewMode mode) {
     if (state.viewMode == mode) return;
     emit(state.copyWith(viewMode: mode));
+    if (Hive.isBoxOpen(HiveClient.settingsBox)) {
+      unawaited(
+        Hive.box<dynamic>(HiveClient.settingsBox).put(_viewModeKey, mode.name),
+      );
+    }
   }
 
   void refresh() => _refreshState();

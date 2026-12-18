@@ -11,8 +11,7 @@ abstract final class MccCategoryMapper {
   /// ATM / cash withdrawals and cash-like operations: money moves to cash,
   /// it is not spent. Importing them as expenses would double-count once
   /// the cash itself is spent.
-  static bool isCashWithdrawal(int mcc) =>
-      mcc == 6010 || mcc == 6011;
+  static bool isCashWithdrawal(int mcc) => mcc == 6010 || mcc == 6011;
 
   static String categoryFor(int mcc) {
     if (_food.contains(mcc)) return food;
@@ -39,9 +38,39 @@ abstract final class MccCategoryMapper {
   };
 
   static const _transport = {
-    4011, 4111, 4112, 4121, 4131, 4411, 4457, 4468, 4511, 4582, 4784, 4789,
-    5172, 5511, 5521, 5531, 5532, 5533, 5541, 5542, 5552, 5571, 5599,
-    7512, 7513, 7519, 7523, 7531, 7534, 7535, 7538, 7542, 7549,
+    4011,
+    4111,
+    4112,
+    4121,
+    4131,
+    4411,
+    4457,
+    4468,
+    4511,
+    4582,
+    4784,
+    4789,
+    5172,
+    5511,
+    5521,
+    5531,
+    5532,
+    5533,
+    5541,
+    5542,
+    5552,
+    5571,
+    5599,
+    7512,
+    7513,
+    7519,
+    7523,
+    7531,
+    7534,
+    7535,
+    7538,
+    7542,
+    7549,
   };
 
   static const _housing = {

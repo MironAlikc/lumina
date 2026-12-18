@@ -5,6 +5,7 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/dashboard/domain/entities/spending_pace.dart';
+import 'package:lumina/features/dashboard/presentation/widgets/streak_chip.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
@@ -110,9 +111,7 @@ class _DashboardBalanceCardState extends State<DashboardBalanceCard> {
                 children: [
                   Expanded(
                     child: _SectionLabel(
-                      text: hasAccounts
-                          ? loc.totalOnAccounts
-                          : loc.pureBalance,
+                      text: hasAccounts ? loc.totalOnAccounts : loc.pureBalance,
                       color: secondaryText,
                       onTap: hasAccounts ? widget.onAccountsTap : null,
                     ),
@@ -245,6 +244,9 @@ class _DashboardBalanceCardState extends State<DashboardBalanceCard> {
                 isDark: isDark,
                 onTap: widget.onLimitTap,
               ),
+              // Streak only makes sense for the month we are living in.
+              if (widget.pace.isCurrentMonth)
+                StreakChip(limit: widget.pace.limit),
             ],
           ),
         ),
@@ -456,10 +458,8 @@ class _LimitPanel extends StatelessWidget {
                 child: Text(
                   hidden
                       ? '••••'
-                      : loc.budgetsSummary(
-                          money(pace.spent),
-                          money(pace.limit),
-                        ),
+                      // Compact, so it fits next to "days left".
+                      : '${money(pace.spent)} / ${money(pace.limit)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -469,6 +469,7 @@ class _LimitPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               if (pace.isCurrentMonth && !over)
                 Text(
                   loc.daysLeftInMonth(pace.daysLeft),

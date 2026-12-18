@@ -104,8 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     int color,
   ) async {
     final balance = Money.parse(rawBalance) ?? 0;
-    final existing =
-        cubit.state.accounts.where((a) => a.id == id).firstOrNull;
+    final existing = cubit.state.accounts.where((a) => a.id == id).firstOrNull;
     if (existing != null) {
       await cubit.updateAccount(
         existing.copyWith(name: name, balance: balance),
@@ -392,7 +391,9 @@ class _LimitStep extends StatelessWidget {
     final currency = context.watch<CurrencyCubit>().state;
     final limit = Money.parse(controller.text) ?? 0;
     final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    // Same rule as the dashboard: the limit is spread over the days left
+    // in this month (today included), so both screens show the same number.
+    final daysLeft = DateTime(now.year, now.month + 1, 0).day - now.day + 1;
 
     return _StepScroll(
       children: [
@@ -440,7 +441,7 @@ class _LimitStep extends StatelessWidget {
                   child: Text(
                     loc.onbPerDay(
                       Money.format(
-                        (limit / daysInMonth).floorToDouble(),
+                        (limit / daysLeft).floorToDouble(),
                         locale,
                         symbol: currency.symbol,
                       ),
@@ -620,6 +621,9 @@ class _AmountField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: '0',
+        // Show "0" right away, not only after a tap: an empty box reads
+        // as "required", a "0" reads as "fine to leave".
+        floatingLabelBehavior: FloatingLabelBehavior.always,
         prefixIcon: Icon(icon, color: LuminaColors.accent),
         suffixText: symbol,
         filled: true,

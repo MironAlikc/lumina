@@ -40,7 +40,8 @@ class AnalyticsSummaryRow extends StatelessWidget {
         Expanded(
           child: _Tile(
             label: loc.analyticsSpent,
-            value: Money.format(state.totalSpent, locale, symbol: currencySymbol),
+            value:
+                Money.format(state.totalSpent, locale, symbol: currencySymbol),
           ),
         ),
         const SizedBox(width: 8),

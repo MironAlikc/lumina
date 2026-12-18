@@ -149,11 +149,13 @@ class MonobankSyncService {
     );
 
     // From storage, not UI state: the source of truth for "already imported".
-    final existingIds = {for (final r in _history.getAllExpenses()) r.id};
+    final stored = _history.getAllExpenses();
+    final existingIds = {for (final r in stored) r.id};
     final records = _mapper(
       items: items,
       luminaAccountId: luminaId,
       existingIds: existingIds,
+      learnedCategories: MonoStatementMapper.learnCategories(stored),
     );
     for (final r in records) {
       await _history.saveExpense(r);

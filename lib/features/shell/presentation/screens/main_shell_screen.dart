@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lumina/core/constants/app_tabs.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/widgets/lumina_nav_bar_widget.dart';
+import 'package:lumina/features/bank_sync/presentation/monobank_auto_sync.dart';
+import 'package:lumina/features/home_widget/home_widget_sync.dart';
+import 'package:lumina/features/reminder/presentation/reminder_scheduler.dart';
 
 class MainShellScreen extends StatelessWidget {
   const MainShellScreen({super.key, required this.shell});
@@ -32,41 +35,45 @@ class MainShellScreen extends StatelessWidget {
         isDark ? LuminaColors.darkBackground : LuminaColors.background;
     final bottomInset = MediaQuery.paddingOf(context).bottom + 14;
 
-    return PopScope(
-      canPop: index == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          shell.goBranch(0);
-        }
-      },
-      child: Scaffold(
-        backgroundColor: bgColor,
-        resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            Positioned.fill(child: shell),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: bottomInset,
-              child: Align(
-                heightFactor: 1,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: LuminaNavBarWidget(
-                      activeTab: _tabAt(index),
-                      onTabSelected: (tab) => _handleTabSelected(tab, index),
-                      onAddPressed: () => context.push('/add-transaction'),
+    return HomeWidgetSync(
+        child: ReminderScheduler(
+            child: MonobankAutoSync(
+      child: PopScope(
+        canPop: index == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            shell.goBranch(0);
+          }
+        },
+        child: Scaffold(
+          backgroundColor: bgColor,
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              Positioned.fill(child: shell),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: bottomInset,
+                child: Align(
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: LuminaNavBarWidget(
+                        activeTab: _tabAt(index),
+                        onTabSelected: (tab) => _handleTabSelected(tab, index),
+                        onAddPressed: () => context.push('/add-transaction'),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    );
+    )));
   }
 }

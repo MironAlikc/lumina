@@ -56,13 +56,13 @@ class AnalyticsReport extends Equatable {
 
   @override
   List<Object?> get props => [
-    year,
-    month,
-    totalSpent,
-    previousMonthTotal,
-    averagePerDay,
-    byCategory,
-    daily,
-    monthExpenses,
-  ];
+        year,
+        month,
+        totalSpent,
+        previousMonthTotal,
+        averagePerDay,
+        byCategory,
+        daily,
+        monthExpenses,
+      ];
 }

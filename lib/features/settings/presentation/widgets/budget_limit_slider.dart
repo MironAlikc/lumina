@@ -20,8 +20,9 @@ class BudgetLimitSlider extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final symbol = context.watch<CurrencyCubit>().state.symbol;
     final limit = state.budgetLimit.clamp(0, 100000).toDouble();
-    final label =
-        limit == 0 ? loc.limitNotSet : Money.format(limit, locale, symbol: symbol);
+    final label = limit == 0
+        ? loc.limitNotSet
+        : Money.format(limit, locale, symbol: symbol);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceColor =

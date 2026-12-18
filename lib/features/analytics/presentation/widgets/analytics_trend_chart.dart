@@ -102,6 +102,11 @@ class AnalyticsTrendChart extends StatelessWidget {
                   reservedSize: 28,
                   interval: 5,
                   getTitlesWidget: (value, meta) {
+                    final day = value.toInt();
+                    // fl_chart adds the last day too ("30" "31" collide).
+                    if (day != 1 && day % 5 != 0) {
+                      return const SizedBox.shrink();
+                    }
                     return Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(

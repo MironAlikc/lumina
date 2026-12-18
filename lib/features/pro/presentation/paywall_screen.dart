@@ -112,18 +112,32 @@ class _PaywallScreenState extends State<PaywallScreen> {
     final isPro = context.watch<ProCubit>().state;
 
     final features = [
-      (ProFeature.monobank, Icons.sync_alt_rounded, loc.proFeatureMono,
-          loc.proFeatureMonoHint),
-      (ProFeature.receipts, Icons.document_scanner_rounded,
-          loc.proFeatureReceipts,
-          // Photo recognition is iOS-only; Android scans the fiscal QR.
-          Theme.of(context).platform == TargetPlatform.iOS
-              ? loc.proFeatureReceiptsHint
-              : loc.proFeatureReceiptsHintQr),
-      (ProFeature.budgets, Icons.pie_chart_outline_rounded,
-          loc.proFeatureBudgets, loc.proFeatureBudgetsHint),
-      (ProFeature.backup, Icons.cloud_sync_rounded, loc.proFeatureBackup,
-          loc.proFeatureBackupHint),
+      (
+        ProFeature.monobank,
+        Icons.sync_alt_rounded,
+        loc.proFeatureMono,
+        loc.proFeatureMonoHint
+      ),
+      (
+        ProFeature.receipts, Icons.document_scanner_rounded,
+        loc.proFeatureReceipts,
+        // Photo recognition is iOS-only; Android scans the fiscal QR.
+        Theme.of(context).platform == TargetPlatform.iOS
+            ? loc.proFeatureReceiptsHint
+            : loc.proFeatureReceiptsHintQr
+      ),
+      (
+        ProFeature.budgets,
+        Icons.pie_chart_outline_rounded,
+        loc.proFeatureBudgets,
+        loc.proFeatureBudgetsHint
+      ),
+      (
+        ProFeature.backup,
+        Icons.cloud_sync_rounded,
+        loc.proFeatureBackup,
+        loc.proFeatureBackupHint
+      ),
     ]..sort((a, b) {
         // The feature the user tapped goes first.
         if (a.$1 == widget.highlight) return -1;
@@ -156,7 +170,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
-                          colors: [LuminaColors.accent, LuminaColors.accentDeep],
+                          colors: [
+                            LuminaColors.accent,
+                            LuminaColors.accentDeep
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -182,7 +199,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   Text(
                     isPro ? loc.proActiveHint : loc.proSubtitle,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: palette.textSecondary),
+                    style:
+                        TextStyle(fontSize: 15, color: palette.textSecondary),
                   ),
                   const SizedBox(height: 24),
                   for (final f in features)
@@ -246,9 +264,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: _busy || !_service.isAvailable
-                          ? null
-                          : _restore,
+                      onPressed:
+                          _busy || !_service.isAvailable ? null : _restore,
                       child: Text(loc.proRestore),
                     ),
                     Text(
@@ -259,8 +276,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         color: palette.textSecondary,
                       ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    // Wraps onto two lines on narrow phones instead of
+                    // overflowing.
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         _LegalLink(
                           label: loc.legalTerms,
@@ -288,9 +308,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
   List<Widget> _packageCards(AppLocalizations loc) {
     final locale = Localizations.localeOf(context).toString();
     final packages = _packages!;
-    final monthly = packages
-        .where((p) => p.packageType == PackageType.monthly)
-        .firstOrNull;
+    final monthly =
+        packages.where((p) => p.packageType == PackageType.monthly).firstOrNull;
 
     String title(Package p) => switch (p.packageType) {
           PackageType.annual => loc.proYearly,

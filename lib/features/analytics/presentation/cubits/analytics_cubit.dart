@@ -75,9 +75,9 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
           ? ''
           : _insight(slices, report.totalSpent, loc) ??
               loc.insightTopSpend(
-              slices.first.name,
-              slices.first.percentOf(report.totalSpent).toStringAsFixed(0),
-            );
+                slices.first.name,
+                slices.first.percentOf(report.totalSpent).toStringAsFixed(0),
+              );
 
       emit(
         state.copyWith(

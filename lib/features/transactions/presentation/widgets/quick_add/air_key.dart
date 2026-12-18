@@ -35,58 +35,58 @@ class AirKey extends StatelessWidget {
       label: displayLabel ?? label,
       excludeSemantics: true,
       child: Center(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        width: 66,
-        height: 66,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: bgColor,
-          boxShadow: [
-            BoxShadow(
-              color: isDeleteKey
-                  ? LuminaColors.error.withValues(alpha: 0.16)
-                  : Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
-              blurRadius: 10,
-              offset: const Offset(3, 4),
-            ),
-            if (!isDark)
-              const BoxShadow(
-                color: Colors.white,
-                blurRadius: 6,
-                offset: Offset(-3, -3),
-              ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            onTap: onTap,
-            onLongPress: onLongPress,
-            splashColor: isDeleteKey
-                ? LuminaColors.error.withValues(alpha: 0.15)
-                : LuminaColors.primary.withValues(alpha: 0.12),
-            highlightColor: Colors.transparent,
-            child: Center(
-              child: isDeleteKey
-                  ? const Icon(
-                      Icons.backspace_rounded,
-                      color: LuminaColors.error,
-                      size: 22,
-                    )
-                  : Text(
-                      displayLabel ?? label,
-                      style: TextStyle(
-                        fontSize: isDotKey ? 28 : 24,
-                        fontWeight: FontWeight.w600,
-                        color: iconColor,
+            color: bgColor,
+            boxShadow: [
+              BoxShadow(
+                color: isDeleteKey
+                    ? LuminaColors.error.withValues(alpha: 0.16)
+                    : Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
+                blurRadius: 10,
+                offset: const Offset(3, 4),
+              ),
+              if (!isDark)
+                const BoxShadow(
+                  color: Colors.white,
+                  blurRadius: 6,
+                  offset: Offset(-3, -3),
+                ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              onLongPress: onLongPress,
+              splashColor: isDeleteKey
+                  ? LuminaColors.error.withValues(alpha: 0.15)
+                  : LuminaColors.primary.withValues(alpha: 0.12),
+              highlightColor: Colors.transparent,
+              child: Center(
+                child: isDeleteKey
+                    ? const Icon(
+                        Icons.backspace_rounded,
+                        color: LuminaColors.error,
+                        size: 22,
+                      )
+                    : Text(
+                        displayLabel ?? label,
+                        style: TextStyle(
+                          fontSize: isDotKey ? 28 : 24,
+                          fontWeight: FontWeight.w600,
+                          color: iconColor,
+                        ),
                       ),
-                    ),
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

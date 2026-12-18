@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lw_bg">#10302A</color>
+    <color name="lw_text">#E1F5EE</color>
+    <color name="lw_accent">#5DCAA5</color>
+    <color name="lw_track">#085041</color>
+    <color name="lw_button_text">#04342C</color>
+</resources>

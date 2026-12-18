@@ -123,7 +123,8 @@ class _AnalyticsPieChartState extends State<AnalyticsPieChart> {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          Money.format(state.totalSpent, locale, symbol: widget.currencySymbol),
+                          Money.format(state.totalSpent, locale,
+                              symbol: widget.currencySymbol),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,

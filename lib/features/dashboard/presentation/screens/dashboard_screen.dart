@@ -14,6 +14,7 @@ import 'package:lumina/features/budgets/presentation/widgets/budget_limit_sheet.
 import 'package:lumina/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:lumina/features/dashboard/domain/usecases/calculate_spending_pace_usecase.dart';
 import 'package:lumina/features/dashboard/presentation/widgets/dashboard_balance_card.dart';
+import 'package:lumina/features/dashboard/presentation/widgets/dashboard_extras.dart';
 import 'package:lumina/features/dashboard/presentation/widgets/dashboard_header_widget.dart';
 import 'package:lumina/features/dashboard/presentation/widgets/recent_transactions_list.dart';
 import 'package:lumina/features/pro/presentation/pro_cubit.dart';
@@ -145,7 +146,8 @@ class DashboardScreen extends StatelessWidget {
                               income: summary.income,
                               expenses: summary.expenses,
                               pace: pace,
-                              onAccountsTap: () => context.pushNamed('accounts'),
+                              onAccountsTap: () =>
+                                  context.pushNamed('accounts'),
                               onIncomeTap: () => _openHistory(
                                 context,
                                 type: HistoryFilterType.income,
@@ -161,6 +163,7 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    const SliverToBoxAdapter(child: DashboardExtras()),
                     const SliverToBoxAdapter(child: SizedBox(height: 20)),
                     SliverToBoxAdapter(
                       child: Padding(

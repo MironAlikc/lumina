@@ -67,7 +67,8 @@ class CheckBudgetAlertsUseCase {
           b.month != month) {
         continue;
       }
-      final cat = _check(categoryBefore, saved.price, b.limitAmount, b.categoryId);
+      final cat =
+          _check(categoryBefore, saved.price, b.limitAmount, b.categoryId);
       if (cat != null) alerts.add(cat);
     }
 

@@ -11,18 +11,18 @@ Future<T?> showLuminaDialog<T>({
     builder: (ctx) {
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
       return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Material(
-          color: isDark ? LuminaColors.darkSurface : LuminaColors.background,
-          borderRadius: BorderRadius.circular(24),
-          clipBehavior: Clip.antiAlias,
-          child: child,
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Material(
+            color: isDark ? LuminaColors.darkSurface : LuminaColors.background,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
         ),
-      ),
-    );
+      );
     },
   );
 }

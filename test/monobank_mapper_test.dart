@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lumina/features/bank_sync/domain/mcc_category_mapper.dart';
 import 'package:lumina/features/bank_sync/domain/mono_models.dart';
 import 'package:lumina/features/bank_sync/domain/mono_statement_mapper.dart';
+import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
 
 MonoStatementItem _item(
   String id,
@@ -105,5 +106,43 @@ void main() {
       type: 'black',
     );
     expect(a.shortPan, '•• 1234');
+  });
+
+  test('a merchant the user re-categorised keeps that category', () {
+    final learned = MonoStatementMapper.learnCategories([
+      HistoryExpense(
+        id: 'mono_old',
+        date: DateTime(2025, 12, 1),
+        productName: 'АТБ',
+        price: 50,
+        isSynced: false,
+        category: 'cat_shopping',
+        type: 'expense',
+      ),
+    ]);
+    final r = mapper(
+      items: [_item('c', -500, description: '  атб ')],
+      luminaAccountId: 'acc',
+      existingIds: const {},
+      learnedCategories: learned,
+    ).single;
+    expect(r.category, 'cat_shopping');
+  });
+
+  test('the newest choice for a merchant wins', () {
+    HistoryExpense e(DateTime d, String cat) => HistoryExpense(
+          id: '${d.day}',
+          date: d,
+          productName: 'Сільпо',
+          price: 1,
+          isSynced: false,
+          category: cat,
+          type: 'expense',
+        );
+    final learned = MonoStatementMapper.learnCategories([
+      e(DateTime(2025, 12, 3), 'cat_food'),
+      e(DateTime(2025, 12, 1), 'cat_shopping'),
+    ]);
+    expect(learned['сільпо'], 'cat_food');
   });
 }

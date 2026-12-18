@@ -6,16 +6,16 @@ enum AppCurrency {
   eur;
 
   String get symbol => switch (this) {
-    AppCurrency.uah => '₴',
-    AppCurrency.usd => '\$',
-    AppCurrency.eur => '€',
-  };
+        AppCurrency.uah => '₴',
+        AppCurrency.usd => '\$',
+        AppCurrency.eur => '€',
+      };
 
   String localizedName(AppLocalizations loc) => switch (this) {
-    AppCurrency.uah => loc.currencyUah,
-    AppCurrency.usd => loc.currencyUsd,
-    AppCurrency.eur => loc.currencyEur,
-  };
+        AppCurrency.uah => loc.currencyUah,
+        AppCurrency.usd => loc.currencyUsd,
+        AppCurrency.eur => loc.currencyEur,
+      };
 
   /// Читает и новый формат (`uah`), и старый (`₴` / «Гривна»).
   static AppCurrency fromStored(String? value) {
@@ -26,7 +26,8 @@ enum AppCurrency {
       'USD' ||
       'Dollar' ||
       'Долар США' ||
-      'Доллар' => AppCurrency.usd,
+      'Доллар' =>
+        AppCurrency.usd,
       'eur' || '€' || 'EUR' || 'Euro' || 'Євро' || 'Евро' => AppCurrency.eur,
       _ => AppCurrency.uah,
     };

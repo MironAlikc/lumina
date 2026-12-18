@@ -2052,6 +2052,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid code'**
   String get reviewAccessWrong;
+
+  /// No description provided for @addTodayAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Left for today after this: {amount}'**
+  String addTodayAfter(String amount);
+
+  /// No description provided for @addTodayLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses up today\'s allowance'**
+  String get addTodayLimitReached;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @reportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblem;
+
+  /// No description provided for @reportProblemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email the developer — we read every message'**
+  String get reportProblemHint;
+
+  /// No description provided for @reportProblemSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Lumina: problem report'**
+  String get reportProblemSubject;
+
+  /// No description provided for @reportProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened and what did you expect?'**
+  String get reportProblemBody;
+
+  /// No description provided for @reportProblemNoMail.
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app found. Write to us: {email}'**
+  String reportProblemNoMail(String email);
+
+  /// No description provided for @monoAutoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Monobank: {count} new operations added'**
+  String monoAutoAdded(int count);
+
+  /// No description provided for @dashMonoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Monobank'**
+  String get dashMonoTitle;
+
+  /// No description provided for @dashMonoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Card purchases will record themselves'**
+  String get dashMonoHint;
+
+  /// No description provided for @historyViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get historyViewList;
+
+  /// No description provided for @historyViewCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get historyViewCalendar;
+
+  /// No description provided for @historyViewTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get historyViewTable;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderHintOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening, if nothing is logged'**
+  String get reminderHintOff;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get reminderTime;
+
+  /// No description provided for @reminderNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your day? 👀'**
+  String get reminderNotifTitle;
+
+  /// No description provided for @reminderNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your spending — it takes 10 seconds'**
+  String get reminderNotifBody;
+
+  /// No description provided for @reminderPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Lumina in your phone settings'**
+  String get reminderPermissionDenied;
+
+  /// No description provided for @reminderPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind you in the evening?'**
+  String get reminderPromptTitle;
+
+  /// No description provided for @reminderPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One notification, only on days you haven\'t logged anything'**
+  String get reminderPromptHint;
+
+  /// No description provided for @reminderPromptEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get reminderPromptEnable;
+
+  /// No description provided for @reminderHintOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily at {time} if nothing is logged'**
+  String reminderHintOn(String time);
+
+  /// No description provided for @reminderEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder at {time} is on'**
+  String reminderEnabled(String time);
+
+  /// No description provided for @streakBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day within limit} other{{count} days within limit}}'**
+  String streakBudget(int count);
+
+  /// No description provided for @streakLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day in a row with entries} other{{count} days in a row with entries}}'**
+  String streakLogging(int count);
+
+  /// No description provided for @streakMilestoneBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day within limit!} other{{count} days within limit!}}'**
+  String streakMilestoneBudget(int count);
+
+  /// No description provided for @streakMilestoneLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day in a row!} other{{count} days in a row!}}'**
+  String streakMilestoneLogging(int count);
+
+  /// No description provided for @streakMilestoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No overspending — keep it up.'**
+  String get streakMilestoneBody;
+
+  /// No description provided for @streakInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get streakInfoTitle;
+
+  /// No description provided for @streakInfoBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'A day counts when you spend no more than the daily norm: your monthly limit divided by the days in the month. Today counts in the evening.'**
+  String get streakInfoBudget;
+
+  /// No description provided for @streakInfoLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'Days in a row when you logged something. Set a monthly limit and the streak will count days without overspending.'**
+  String get streakInfoLogging;
+
+  /// No description provided for @legalPrivacyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get legalPrivacyShort;
 }
 
 class _AppLocalizationsDelegate

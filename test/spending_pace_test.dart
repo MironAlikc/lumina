@@ -4,7 +4,9 @@ import 'package:lumina/features/dashboard/domain/usecases/calculate_spending_pac
 void main() {
   const calc = CalculateSpendingPaceUseCase();
 
-  test('daily allowance splits what is left over remaining days, today included', () {
+  test(
+      'daily allowance splits what is left over remaining days, today included',
+      () {
     // 8 Dec 2026: 31 - 8 + 1 = 24 days left.
     final p = calc(
       limit: 25000,

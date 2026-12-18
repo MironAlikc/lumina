@@ -54,7 +54,7 @@ class LuminaNavBarWidget extends StatelessWidget {
                 : LuminaTheme.premiumShadow,
           ),
           child: SizedBox(
-            height: 64,
+            height: 68,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -74,7 +74,10 @@ class LuminaNavBarWidget extends StatelessWidget {
                   inactiveColor: inactiveIconColor,
                   onSelected: onTabSelected,
                 ),
-                _AddButton(onTap: onAddPressed, tooltip: loc.create),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _AddButton(onTap: onAddPressed, tooltip: loc.create),
+                ),
                 _NavBarItem(
                   tab: AppTab.history,
                   icon: Icons.receipt_long_rounded,
@@ -86,7 +89,7 @@ class LuminaNavBarWidget extends StatelessWidget {
                 _NavBarItem(
                   tab: AppTab.settings,
                   icon: Icons.settings_rounded,
-                  tooltip: loc.settingsTitle,
+                  tooltip: loc.navSettings,
                   activeTab: activeTab,
                   inactiveColor: inactiveIconColor,
                   onSelected: onTabSelected,
@@ -120,16 +123,41 @@ class _NavBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = activeTab == tab;
+    final color = isActive ? LuminaColors.accent : inactiveColor;
 
-    return IconButton(
-      tooltip: tooltip,
-      isSelected: isActive,
-      icon: Icon(icon, size: 22, color: inactiveColor),
-      selectedIcon: Icon(icon, size: 22, color: LuminaColors.accent),
-      onPressed: () {
-        HapticFeedback.lightImpact();
-        onSelected(tab);
-      },
+    // Icon + short label: icons alone (a receipt for History?) are guesses.
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: tooltip,
+        excludeSemantics: true,
+        child: InkResponse(
+          radius: 36,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onSelected(tab);
+          },
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              Text(
+                tooltip,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.1,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

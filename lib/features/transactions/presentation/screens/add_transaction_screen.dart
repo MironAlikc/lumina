@@ -19,6 +19,7 @@ import 'package:lumina/features/categories/domain/entities/category_entity.dart'
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
 import 'package:lumina/features/categories/presentation/widgets/category_selector.dart';
+import 'package:lumina/features/dashboard/domain/usecases/calculate_spending_pace_usecase.dart';
 import 'package:lumina/features/pro/presentation/pro_gate.dart';
 import 'package:lumina/features/receipts/presentation/screens/confirm_receipt_screen.dart';
 import 'package:lumina/features/receipts/presentation/widgets/scan_receipt_sheet.dart';
@@ -62,7 +63,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   DateTime _selectedDate = DateTime.now();
   bool _didInitialize = false;
   bool _isSubmitting = false;
-  int _selectedSegment = 0;
   List<String> _recentCategoryIds = const [];
 
   bool get _isEditing => _editing != null;
@@ -407,12 +407,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         isDark ? LuminaColors.darkBackground : LuminaColors.background;
     final surfaceColor =
         isDark ? LuminaColors.darkSurface : LuminaColors.surface;
-    final inputFill =
-        isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
-    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
     final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
-    final secondaryText =
-        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     final isLoading = context.select(
       (HistoryCubit cubit) => cubit.state.isLoading,
@@ -483,241 +478,395 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   color: LuminaColors.primary,
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: TextButton(
-                onPressed: canSave ? _save : null,
-                style: TextButton.styleFrom(
-                  foregroundColor:
-                      canSave ? LuminaColors.primary : secondaryText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  backgroundColor: canSave
-                      ? LuminaColors.primary.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                ),
-                child: isLoading || _isSubmitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: LuminaColors.primary,
-                        ),
-                      )
-                    : Text(
-                        _isEditing ? loc.save : loc.done,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-            ),
+            const SizedBox(width: 8),
           ],
         ),
         body: SafeArea(
           child: Column(
             children: [
-              AmountDisplay(amount: _amount),
-              _DateChips(
-                selected: _selectedDate,
-                locale: locale,
-                onSelect: _setDay,
-                onPickOther: _pickDate,
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: inputFill,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
+              // Type tabs → amount → categories, top to bottom: the order
+              // in which people think about a purchase.
+              Expanded(
+                child: CategorySelector(
+                  selectedCategory: _selectedCategory,
+                  recentCategoryIds: _recentCategoryIds,
+                  onSelected: (cat) => setState(() {
+                    _selectedCategory = cat;
+                    _pendingCategoryId = null;
+                    _fixTarget(accounts);
+                  }),
+                  middle: Column(
                     children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _selectedSegment = 0);
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: _selectedSegment == 0
-                                  ? surfaceColor
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: _selectedSegment == 0
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _selectedCategory?.localizedName(loc) ??
-                                  loc.chooseCategory,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: _selectedSegment == 0
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                                color: _selectedSegment == 0
-                                    ? LuminaColors.primary
-                                    : secondaryText,
-                              ),
-                            ),
-                          ),
-                        ),
+                      AmountDisplay(
+                        amount: _amount,
+                        alignment: Alignment.center,
                       ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _selectedSegment = 1);
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: _selectedSegment == 1
-                                  ? surfaceColor
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: _selectedSegment == 1
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              loc.details,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: _selectedSegment == 1
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                                color: _selectedSegment == 1
-                                    ? LuminaColors.primary
-                                    : secondaryText,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      _TodayHint(text: _todayHint(loc, locale, parsedAmount)),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: _selectedSegment == 0
-                      ? Center(
-                          key: const ValueKey(0),
-                          child: CategorySelector(
-                            selectedCategory: _selectedCategory,
-                            recentCategoryIds: _recentCategoryIds,
-                            onSelected: (cat) => setState(() {
-                              _selectedCategory = cat;
-                              _pendingCategoryId = null;
-                              _fixTarget(accounts);
-                            }),
-                          ),
-                        )
-                      : SingleChildScrollView(
-                          key: const ValueKey(1),
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: 8),
-                              if (accounts.isEmpty)
-                                _NoAccountsHint(
-                                  surfaceColor: surfaceColor,
-                                  borderColor: borderColor,
-                                  secondaryText: secondaryText,
-                                  onCreate: () => context.push('/accounts'),
-                                )
-                              else
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _AccountDropdown(
-                                        hint: loc.accountLabel,
-                                        value: _selectedAccountId,
-                                        accounts: accounts,
-                                        surfaceColor: surfaceColor,
-                                        borderColor: borderColor,
-                                        mainText: mainText,
-                                        onChanged: (id) => setState(() {
-                                          _selectedAccountId = id;
-                                          _fixTarget(accounts);
-                                        }),
-                                      ),
-                                    ),
-                                    if (isTransfer) ...[
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                        ),
-                                        child: Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 18,
-                                          color: secondaryText,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _AccountDropdown(
-                                          hint: loc.targetAccountLabel,
-                                          value: _selectedTargetAccountId,
-                                          accounts: accounts
-                                              .where(
-                                                (a) =>
-                                                    a.id != _selectedAccountId,
-                                              )
-                                              .toList(),
-                                          surfaceColor: surfaceColor,
-                                          borderColor: borderColor,
-                                          mainText: mainText,
-                                          onChanged: (id) => setState(
-                                            () => _selectedTargetAccountId = id,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              const SizedBox(height: 8),
-                              NoteInputField(controller: _noteController),
-                            ],
-                          ),
-                        ),
+              const SizedBox(height: 6),
+              _MetaRow(
+                date: _DateChips(
+                  selected: _selectedDate,
+                  locale: locale,
+                  onSelect: _setDay,
+                  onPickOther: _pickDate,
                 ),
+                accountLabel: _accountLabel(loc, accounts, isTransfer),
+                accountNeedsAttention: !validAccounts,
+                hasNote: _noteController.text.trim().isNotEmpty,
+                onAccount: () => _openAccountSheet(accounts),
+                onNote: _openNoteSheet,
               ),
               AirKeyboard(onKeyPress: _onKeyPress),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: LuminaColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    // Always tappable: a missing amount or account gets a
+                    // clear message instead of a silently disabled button.
+                    onPressed: _isSubmitting || isLoading
+                        ? null
+                        : () {
+                            if (!validAccounts && accounts.isNotEmpty) {
+                              _openAccountSheet(accounts);
+                              return;
+                            }
+                            if (!canSave && parsedAmount <= 0) {
+                              HapticFeedback.heavyImpact();
+                            }
+                            _save();
+                          },
+                    icon: _isSubmitting || isLoading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check_rounded),
+                    label: Text(
+                      loc.save,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// "Можна сьогодні після: 1 048 ₴" — how this expense changes today's
+  /// allowance. Only for expenses in the current month with a limit set.
+  String? _todayHint(AppLocalizations loc, String locale, double amount) {
+    final category = _selectedCategory;
+    if (category == null || category.type != CategoryEntity.typeExpense) {
+      return null;
+    }
+    final state = context.read<HistoryCubit>().state;
+    final limit = state.budgetLimit;
+    final now = DateTime.now();
+    if (limit <= 0 ||
+        _selectedDate.year != now.year ||
+        _selectedDate.month != now.month) {
+      return null;
+    }
+
+    var spent = 0.0;
+    var spentToday = 0.0;
+    for (final r in state.allRecords) {
+      if (!r.isExpense || r.id == _editing?.id) continue;
+      if (r.date.year != now.year || r.date.month != now.month) continue;
+      spent += r.price;
+      if (_isSameDay(r.date, now)) spentToday += r.price;
+    }
+    spent += amount;
+    if (_isSameDay(_selectedDate, now)) spentToday += amount;
+
+    final pace = const CalculateSpendingPaceUseCase()(
+      limit: limit,
+      spent: spent,
+      year: now.year,
+      month: now.month,
+      now: now,
+      spentToday: spentToday,
+    );
+    if (amount > 0 && pace.safeToSpendToday <= 0) {
+      return loc.addTodayLimitReached;
+    }
+    final symbol = context.read<CurrencyCubit>().state.symbol;
+    return loc.addTodayAfter(
+      Money.format(pace.safeToSpendToday, locale, symbol: symbol),
+    );
+  }
+
+  String _accountLabel(
+    AppLocalizations loc,
+    List<Account> accounts,
+    bool isTransfer,
+  ) {
+    String nameOf(String? id) {
+      final acc = accounts.where((a) => a.id == id).firstOrNull;
+      return acc?.localizedName(loc) ?? loc.accountLabel;
+    }
+
+    if (accounts.isEmpty) return loc.accountLabel;
+    if (!isTransfer) return nameOf(_selectedAccountId);
+    return '${nameOf(_selectedAccountId)} → '
+        '${_selectedTargetAccountId == null ? '…' : nameOf(_selectedTargetAccountId)}';
+  }
+
+  Future<void> _openAccountSheet(List<Account> accounts) async {
+    HapticFeedback.lightImpact();
+    final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
+    final borderColor = isDark ? LuminaColors.darkBorder : LuminaColors.border;
+    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    final isTransfer = _selectedCategory?.type == CategoryEntity.typeTransfer;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor:
+          isDark ? LuminaColors.darkBackground : LuminaColors.background,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(LuminaDimensions.radiusLarge),
+        ),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheet) {
+          void update(VoidCallback fn) {
+            setState(fn);
+            setSheet(() {});
+          }
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.accountLabel,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: mainText,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (accounts.isEmpty)
+                  _NoAccountsHint(
+                    surfaceColor: surfaceColor,
+                    borderColor: borderColor,
+                    secondaryText: secondaryText,
+                    onCreate: () {
+                      Navigator.of(sheetContext).pop();
+                      context.push('/accounts');
+                    },
+                  )
+                else ...[
+                  _AccountDropdown(
+                    hint: loc.accountLabel,
+                    value: _selectedAccountId,
+                    accounts: accounts,
+                    surfaceColor: surfaceColor,
+                    borderColor: borderColor,
+                    mainText: mainText,
+                    onChanged: (id) => update(() {
+                      _selectedAccountId = id;
+                      _fixTarget(accounts);
+                    }),
+                  ),
+                  if (isTransfer) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Icon(
+                        Icons.arrow_downward_rounded,
+                        color: secondaryText,
+                      ),
+                    ),
+                    _AccountDropdown(
+                      hint: loc.targetAccountLabel,
+                      value: _selectedTargetAccountId,
+                      accounts: accounts
+                          .where((a) => a.id != _selectedAccountId)
+                          .toList(),
+                      surfaceColor: surfaceColor,
+                      borderColor: borderColor,
+                      mainText: mainText,
+                      onChanged: (id) =>
+                          update(() => _selectedTargetAccountId = id),
+                    ),
+                  ],
+                ],
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: LuminaColors.primary,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: Text(loc.done),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openNoteSheet() async {
+    HapticFeedback.lightImpact();
+    final loc = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor:
+          isDark ? LuminaColors.darkBackground : LuminaColors.background,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(LuminaDimensions.radiusLarge),
+        ),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          top: 16,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 16,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NoteInputField(controller: _noteController, autofocus: true),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: LuminaColors.primary,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text(loc.done),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+}
+
+/// One quiet line under the amount: today's allowance after this expense.
+class _TodayHint extends StatelessWidget {
+  const _TodayHint({required this.text});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryText =
+        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      child: Text(
+        text ?? '',
+        key: ValueKey(text),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: secondaryText,
+        ),
+      ),
+    );
+  }
+}
+
+/// Date chips on the left, account and note on the right: details that
+/// rarely change sit in one small row instead of a separate tab.
+class _MetaRow extends StatelessWidget {
+  const _MetaRow({
+    required this.date,
+    required this.accountLabel,
+    required this.accountNeedsAttention,
+    required this.hasNote,
+    required this.onAccount,
+    required this.onNote,
+  });
+
+  final Widget date;
+  final String accountLabel;
+  final bool accountNeedsAttention;
+  final bool hasNote;
+  final VoidCallback onAccount;
+  final VoidCallback onNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    // The note button stays pinned on the right; dates and the account
+    // (long in transfer mode: "Картка → Готівка") scroll if they don't fit.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  date,
+                  const SizedBox(width: 6),
+                  _DateChip(
+                    label: accountLabel,
+                    icon: Icons.account_balance_wallet_outlined,
+                    tooltip: loc.accountLabel,
+                    selected: accountNeedsAttention,
+                    onTap: onAccount,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          _DateChip(
+            icon: hasNote ? Icons.edit_note_rounded : Icons.edit_outlined,
+            tooltip: loc.addNote,
+            selected: hasNote,
+            onTap: onNote,
+          ),
+        ],
       ),
     );
   }
@@ -850,7 +999,6 @@ class _DatePickerSheet extends StatelessWidget {
   }
 }
 
-
 /// "Today · Yesterday · 📅" right under the amount: most records are for
 /// today or yesterday, so the date never needs a trip to a picker.
 class _DateChips extends StatelessWidget {
@@ -885,32 +1033,29 @@ class _DateChips extends StatelessWidget {
             : DateFormat.yMMMd(locale).format(selected))
         : null;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          _DateChip(
-            label: loc.today,
-            selected: isToday,
-            onTap: () => onSelect(today),
-          ),
-          const SizedBox(width: 6),
-          _DateChip(
-            label: loc.yesterday,
-            selected: isYesterday,
-            onTap: () => onSelect(yesterday),
-          ),
-          const SizedBox(width: 6),
-          _DateChip(
-            label: otherLabel,
-            icon: Icons.calendar_today_rounded,
-            tooltip: loc.transactionDate,
-            selected: isOther,
-            onTap: onPickOther,
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _DateChip(
+          label: loc.today,
+          selected: isToday,
+          onTap: () => onSelect(today),
+        ),
+        const SizedBox(width: 6),
+        _DateChip(
+          label: loc.yesterday,
+          selected: isYesterday,
+          onTap: () => onSelect(yesterday),
+        ),
+        const SizedBox(width: 6),
+        _DateChip(
+          label: otherLabel,
+          icon: Icons.calendar_today_rounded,
+          tooltip: loc.transactionDate,
+          selected: isOther,
+          onTap: onPickOther,
+        ),
+      ],
     );
   }
 }

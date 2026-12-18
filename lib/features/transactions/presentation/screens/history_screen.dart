@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
@@ -14,6 +13,7 @@ import 'package:lumina/features/transactions/presentation/cubits/history_state.d
 import 'package:lumina/features/transactions/presentation/widgets/calendar/monthly_calendar_widget.dart';
 import 'package:lumina/features/transactions/presentation/widgets/grouped_transactions_list.dart';
 import 'package:lumina/features/transactions/presentation/widgets/history_filter_row.dart';
+import 'package:lumina/features/transactions/presentation/widgets/history_view_switcher.dart';
 import 'package:lumina/features/transactions/presentation/widgets/matrix/monthly_matrix_widget.dart';
 import 'package:lumina/features/transactions/presentation/widgets/month_chips_bar.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -82,32 +82,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
             fontSize: 18,
           ),
         ),
-        actions: [
-          BlocBuilder<HistoryCubit, HistoryState>(
-            buildWhen: (p, n) => p.viewMode != n.viewMode,
-            builder: (context, state) {
-              return IconButton(
-                icon: Icon(
-                  switch (state.viewMode) {
-                    HistoryViewMode.list => Icons.calendar_month_rounded,
-                    HistoryViewMode.calendar => Icons.table_chart_rounded,
-                    HistoryViewMode.table => Icons.format_list_bulleted_rounded,
-                  },
-                  color: LuminaColors.primary,
-                ),
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  final nextMode = switch (state.viewMode) {
-                    HistoryViewMode.list => HistoryViewMode.calendar,
-                    HistoryViewMode.calendar => HistoryViewMode.table,
-                    HistoryViewMode.table => HistoryViewMode.list,
-                  };
-                  context.read<HistoryCubit>().toggleViewMode(nextMode);
-                },
-              );
-            },
-          ),
-        ],
       ),
       body: ResponsiveLayout(
         child: BlocBuilder<HistoryCubit, HistoryState>(
@@ -119,115 +93,144 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     : const <CustomCategory>[];
                 final cubit = context.read<HistoryCubit>();
                 final viewMode = historyState.viewMode;
+                final monthHasRecords = historyState.searchQuery.isNotEmpty ||
+                    historyState.allRecords.any(
+                      (r) =>
+                          r.date.month == historyState.selectedMonth &&
+                          r.date.year == historyState.selectedYear,
+                    );
 
-                return CustomScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    const SliverToBoxAdapter(child: SizedBox(height: 4)),
-                    const SliverPadding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      sliver: SliverToBoxAdapter(child: MonthChipsBar()),
+                final Widget content;
+                if (viewMode == HistoryViewMode.table) {
+                  // The table scrolls on its own, so its header and
+                  // "Total" row can stay pinned.
+                  content = Padding(
+                    padding: EdgeInsets.only(bottom: bottomGap - 16),
+                    child: MonthlyMatrixWidget(
+                      monthRecords: historyState.allRecords
+                          .map(HistoryExpenseModel.fromEntity)
+                          .toList(),
+                      categories: categories,
+                      month: historyState.selectedMonth,
+                      year: historyState.selectedYear,
+                      currencySymbol: currencySymbol,
+                      onDeleteTransaction: (transaction) =>
+                          cubit.removeRecord(transaction.id),
+                      onEditTransaction: (transaction) =>
+                          _editRecord(context, transaction),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                    if (viewMode == HistoryViewMode.list) ...[
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
+                  );
+                } else {
+                  content = CustomScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      if (viewMode == HistoryViewMode.list) ...[
+                        // Nothing to search or filter in an empty month.
+                        if (monthHasRecords) ...[
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 4,
+                              ),
+                              child: ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _searchController,
+                                builder: (context, value, _) {
+                                  return TextField(
+                                    controller: _searchController,
+                                    onChanged: cubit.changeSearchQuery,
+                                    style: TextStyle(color: mainText),
+                                    decoration: InputDecoration(
+                                      hintText: loc.search,
+                                      hintStyle:
+                                          TextStyle(color: secondaryText),
+                                      prefixIcon: Icon(
+                                        Icons.search_rounded,
+                                        color: secondaryText,
+                                      ),
+                                      suffixIcon: value.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: Icon(
+                                                Icons.clear_rounded,
+                                                size: 18,
+                                                color: secondaryText,
+                                              ),
+                                              onPressed: () {
+                                                _searchController.clear();
+                                                cubit.changeSearchQuery('');
+                                              },
+                                            )
+                                          : null,
+                                      filled: true,
+                                      fillColor: surfaceColor,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
-                          child: ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: _searchController,
-                            builder: (context, value, _) {
-                              return TextField(
-                                controller: _searchController,
-                                onChanged: cubit.changeSearchQuery,
-                                style: TextStyle(color: mainText),
-                                decoration: InputDecoration(
-                                  hintText: loc.search,
-                                  hintStyle: TextStyle(color: secondaryText),
-                                  prefixIcon: Icon(
-                                    Icons.search_rounded,
-                                    color: secondaryText,
-                                  ),
-                                  suffixIcon: value.text.isNotEmpty
-                                      ? IconButton(
-                                          icon: Icon(
-                                            Icons.clear_rounded,
-                                            size: 18,
-                                            color: secondaryText,
-                                          ),
-                                          onPressed: () {
-                                            _searchController.clear();
-                                            cubit.changeSearchQuery('');
-                                          },
-                                        )
-                                      : null,
-                                  filled: true,
-                                  fillColor: surfaceColor,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                      const SliverToBoxAdapter(child: HistoryFilterRow()),
-                      const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                      GroupedTransactionsList(
-                        records: historyState.filteredRecords
-                            .map(HistoryExpenseModel.fromEntity)
-                            .toList(),
-                        categories: categories,
-                        currencySymbol: currencySymbol,
-                      ),
-                    ] else if (viewMode == HistoryViewMode.calendar) ...[
-                      SliverToBoxAdapter(
-                        child: MonthlyCalendarWidget(
-                          monthRecords: historyState.allRecords
-                              .map(HistoryExpenseModel.fromEntity)
-                              .where(
-                                (r) =>
-                                    r.date.month ==
-                                        historyState.selectedMonth &&
-                                    r.date.year == historyState.selectedYear,
-                              )
-                              .toList(),
-                          categories: categories,
-                          month: historyState.selectedMonth,
-                          year: historyState.selectedYear,
-                          currencySymbol: currencySymbol,
-                          onDeleteTransaction: (transaction) =>
-                              cubit.removeRecord(transaction.id),
-                          onEditTransaction: (transaction) =>
-                              _editRecord(context, transaction),
-                        ),
-                      ),
-                    ] else if (viewMode == HistoryViewMode.table) ...[
-                      SliverToBoxAdapter(
-                        child: MonthlyMatrixWidget(
-                          monthRecords: historyState.allRecords
+                          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                          const SliverToBoxAdapter(child: HistoryFilterRow()),
+                          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                        ],
+                        GroupedTransactionsList(
+                          records: historyState.filteredRecords
                               .map(HistoryExpenseModel.fromEntity)
                               .toList(),
                           categories: categories,
-                          month: historyState.selectedMonth,
-                          year: historyState.selectedYear,
                           currencySymbol: currencySymbol,
-                          onDeleteTransaction: (transaction) =>
-                              cubit.removeRecord(transaction.id),
-                          onEditTransaction: (transaction) =>
-                              _editRecord(context, transaction),
                         ),
-                      ),
+                      ] else ...[
+                        SliverToBoxAdapter(
+                          child: MonthlyCalendarWidget(
+                            monthRecords: historyState.allRecords
+                                .map(HistoryExpenseModel.fromEntity)
+                                .where(
+                                  (r) =>
+                                      r.date.month ==
+                                          historyState.selectedMonth &&
+                                      r.date.year == historyState.selectedYear,
+                                )
+                                .toList(),
+                            categories: categories,
+                            month: historyState.selectedMonth,
+                            year: historyState.selectedYear,
+                            currencySymbol: currencySymbol,
+                            onDeleteTransaction: (transaction) =>
+                                cubit.removeRecord(transaction.id),
+                            onEditTransaction: (transaction) =>
+                                _editRecord(context, transaction),
+                          ),
+                        ),
+                      ],
+                      SliverToBoxAdapter(child: SizedBox(height: bottomGap)),
                     ],
-                    SliverToBoxAdapter(child: SizedBox(height: bottomGap)),
+                  );
+                }
+
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      child: HistoryViewSwitcher(
+                        mode: viewMode,
+                        onChanged: cubit.toggleViewMode,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: MonthChipsBar(),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(child: content),
                   ],
                 );
               },

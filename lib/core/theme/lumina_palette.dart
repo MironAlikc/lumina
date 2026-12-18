@@ -25,7 +25,8 @@ class LuminaPalette {
       isDark ? LuminaColors.darkCardMintBorder : LuminaColors.cardMintBorder;
 
   /// Text on mint/accent-tinted backgrounds.
-  Color get onMint => isDark ? LuminaColors.darkTextMain : LuminaColors.accentDeep;
+  Color get onMint =>
+      isDark ? LuminaColors.darkTextMain : LuminaColors.accentDeep;
 }
 
 extension LuminaPaletteX on BuildContext {

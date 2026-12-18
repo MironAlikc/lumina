@@ -7,7 +7,8 @@ import 'package:lumina/features/transactions/data/models/history_expense_model.d
 abstract final class OnboardingStore {
   static const _key = 'onboarding_completed';
 
-  static Box<dynamic> get _settings => Hive.box<dynamic>(HiveClient.settingsBox);
+  static Box<dynamic> get _settings =>
+      Hive.box<dynamic>(HiveClient.settingsBox);
 
   /// Synchronous so the router can use it in `redirect`.
   static bool get isCompleted => _settings.get(_key) == true;

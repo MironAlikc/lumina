@@ -309,104 +309,89 @@ class MonthlyMatrixWidget extends StatelessWidget {
         final headerBg = LuminaColors.primary.withValues(alpha: 0.08);
         final footerBg = LuminaColors.primary.withValues(alpha: 0.14);
 
-        final dayColumn = ColoredBox(
-          color: bgColor,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              cell(
-                w: dayW,
-                h: headerH,
-                bg: headerBg,
-                alignment: Alignment.center,
-                child: label(loc.day),
-              ),
-              ...days.map(dayBadge),
-              cell(
-                w: dayW,
-                h: footerH,
-                bg: footerBg,
-                alignment: Alignment.center,
-                child: label(loc.total),
-              ),
-            ],
-          ),
+        final dayHeader = cell(
+          w: dayW,
+          h: headerH,
+          bg: headerBg,
+          alignment: Alignment.center,
+          child: label(loc.day),
+        );
+        final dayBody = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: days.map(dayBadge).toList(),
+        );
+        final dayFooter = cell(
+          w: dayW,
+          h: footerH,
+          bg: footerBg,
+          alignment: Alignment.center,
+          child: label(loc.total),
         );
 
-        final catColumns = [
-          for (final col in cols)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                cell(
-                  w: catW,
-                  h: headerH,
-                  bg: headerBg,
-                  child: InkWell(
-                    onTap: () => onCategoryHeaderTap?.call(col.id),
-                    child: Row(
-                      children: [
-                        if (col.icon != null) ...[
-                          Icon(
-                            col.icon,
-                            size: 14,
-                            color: col.color ?? LuminaColors.primary,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          // Two lines so "Еда и напитки" fits instead of
-                          // being cut to "Еда и н…".
-                          child: Text(
-                            col.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11.5,
-                              height: 1.15,
-                              color: mainText,
-                            ),
-                          ),
-                        ),
-                      ],
+        Widget categoryHeader(_MatrixCol col) {
+          return cell(
+            w: catW,
+            h: headerH,
+            bg: headerBg,
+            child: InkWell(
+              onTap: () => onCategoryHeaderTap?.call(col.id),
+              child: Row(
+                children: [
+                  if (col.icon != null) ...[
+                    Icon(
+                      col.icon,
+                      size: 14,
+                      color: col.color ?? LuminaColors.primary,
                     ),
-                  ),
-                ),
-                for (final day in days)
-                  amountCell(
-                    byDayCat[day]?[col.id] ?? 0,
-                    catW,
-                    income: col.isIncome,
-                  ),
-                cell(
-                  w: catW,
-                  h: footerH,
-                  bg: footerBg,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    // Two lines so "Еда и напитки" fits instead of
+                    // being cut to "Еда и н…".
                     child: Text(
-                      (catMonth[col.id] ?? 0) > 0
-                          ? money(catMonth[col.id]!)
-                          : '',
-                      maxLines: 1,
+                      col.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: col.isIncome ? LuminaColors.success : mainText,
+                        fontSize: 11.5,
+                        height: 1.15,
+                        color: mainText,
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-        ];
+          );
+        }
 
-        final netColumn = Column(
+        Widget categoryFooter(_MatrixCol col) {
+          return cell(
+            w: catW,
+            h: footerH,
+            bg: footerBg,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                (catMonth[col.id] ?? 0) > 0 ? money(catMonth[col.id]!) : '',
+                maxLines: 1,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: col.isIncome ? LuminaColors.success : mainText,
+                ),
+              ),
+            ),
+          );
+        }
+
+        final header = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            for (final col in cols) categoryHeader(col),
             cell(
               w: netW,
               h: headerH,
@@ -415,26 +400,53 @@ class MonthlyMatrixWidget extends StatelessWidget {
               padding: const EdgeInsets.only(right: 10),
               child: label(loc.matrixNet),
             ),
-            for (final day in days) netCell(dayNet[day]!, rowH),
-            netCell(grandNet, footerH, bg: footerBg),
+            cell(
+              w: 8,
+              h: headerH,
+              bg: headerBg,
+              padding: EdgeInsets.zero,
+              child: const SizedBox(),
+            ),
           ],
         );
 
-        final dataRow = Row(
+        final body = Row(
           mainAxisSize: MainAxisSize.min,
-          children: [...catColumns, netColumn],
-        );
-
-        final table = Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            dayColumn,
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: dataRow,
+            for (final col in cols)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final day in days)
+                    amountCell(
+                      byDayCat[day]?[col.id] ?? 0,
+                      catW,
+                      income: col.isIncome,
+                    ),
+                ],
               ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final day in days) netCell(dayNet[day]!, rowH),
+              ],
+            ),
+            const SizedBox(width: 8),
+          ],
+        );
+
+        final footer = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final col in cols) categoryFooter(col),
+            netCell(grandNet, footerH, bg: footerBg),
+            cell(
+              w: 8,
+              h: footerH,
+              bg: footerBg,
+              padding: EdgeInsets.zero,
+              child: const SizedBox(),
             ),
           ],
         );
@@ -443,7 +455,18 @@ class MonthlyMatrixWidget extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 8),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: ColoredBox(color: surfaceColor, child: table),
+            child: ColoredBox(
+              color: surfaceColor,
+              child: _StickyTable(
+                dayBg: bgColor,
+                dayHeader: dayHeader,
+                dayBody: dayBody,
+                dayFooter: dayFooter,
+                header: header,
+                body: body,
+                footer: footer,
+              ),
+            ),
           ),
         );
       },
@@ -555,6 +578,99 @@ class MonthlyMatrixWidget extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Header and "Total" row stay in place; the days scroll between them.
+/// Sideways, the header and footer follow the body.
+class _StickyTable extends StatefulWidget {
+  const _StickyTable({
+    required this.dayBg,
+    required this.dayHeader,
+    required this.dayBody,
+    required this.dayFooter,
+    required this.header,
+    required this.body,
+    required this.footer,
+  });
+
+  final Color dayBg;
+  final Widget dayHeader;
+  final Widget dayBody;
+  final Widget dayFooter;
+  final Widget header;
+  final Widget body;
+  final Widget footer;
+
+  @override
+  State<_StickyTable> createState() => _StickyTableState();
+}
+
+class _StickyTableState extends State<_StickyTable> {
+  final _body = ScrollController();
+  final _header = ScrollController();
+  final _footer = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _body.addListener(_sync);
+  }
+
+  void _sync() {
+    final offset = _body.offset;
+    for (final c in [_header, _footer]) {
+      if (!c.hasClients) continue;
+      final target = offset.clamp(0.0, c.position.maxScrollExtent);
+      if (c.offset != target) c.jumpTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    _body
+      ..removeListener(_sync)
+      ..dispose();
+    _header.dispose();
+    _footer.dispose();
+    super.dispose();
+  }
+
+  Widget _row(Widget day, Widget rest, ScrollController controller,
+      {bool scrollable = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ColoredBox(color: widget.dayBg, child: day),
+        Expanded(
+          child: SingleChildScrollView(
+            controller: controller,
+            scrollDirection: Axis.horizontal,
+            physics: scrollable
+                ? const ClampingScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
+            child: rest,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _row(widget.dayHeader, widget.header, _header),
+        Flexible(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: _row(widget.dayBody, widget.body, _body, scrollable: true),
+          ),
+        ),
+        _row(widget.dayFooter, widget.footer, _footer),
+      ],
     );
   }
 }

@@ -156,7 +156,8 @@ class GroupedTransactionsList extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: dayNet > 0 ? LuminaColors.success : secondaryText,
+                        color:
+                            dayNet > 0 ? LuminaColors.success : secondaryText,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

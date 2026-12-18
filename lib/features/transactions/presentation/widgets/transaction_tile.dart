@@ -22,6 +22,7 @@ class TransactionTile extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.enableDismissible = true,
+    this.timeOnly = false,
   });
 
   final HistoryExpenseModel record;
@@ -30,6 +31,9 @@ class TransactionTile extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool enableDismissible;
+
+  /// Shows only the time: for lists where the day is already picked.
+  final bool timeOnly;
 
   static String _localizeLegacyName(String raw, AppLocalizations loc) {
     return switch (raw.trim().toLowerCase()) {
@@ -129,14 +133,20 @@ class TransactionTile extends StatelessWidget {
     final displayName = _displayName(loc, categoryLabel);
 
     final hasTime = record.date.hour != 0 || record.date.minute != 0;
-    final dateLabel = DateFormat(
-      hasTime ? 'd MMM, HH:mm' : 'd MMM y',
-      locale,
-    ).format(record.date);
+    // The year only when it is not the current one.
+    final sameYear = record.date.year == DateTime.now().year;
+    final dateLabel = timeOnly
+        ? (hasTime ? DateFormat('HH:mm', locale).format(record.date) : '')
+        : DateFormat(
+            hasTime ? 'd MMM, HH:mm' : (sameYear ? 'd MMM' : 'd MMM y'),
+            locale,
+          ).format(record.date);
 
-    final subtitle = categoryLabel != null && categoryLabel != displayName
-        ? '$categoryLabel · $dateLabel'
-        : dateLabel;
+    final showCategory = categoryLabel != null && categoryLabel != displayName;
+    final subtitle = [
+      if (showCategory) categoryLabel,
+      if (dateLabel.isNotEmpty) dateLabel,
+    ].join(' · ');
 
     final iconColor = record.isTransfer
         ? LuminaColors.accentDeep

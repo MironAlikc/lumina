@@ -5,7 +5,13 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 
 class AmountDisplay extends StatelessWidget {
-  const AmountDisplay({super.key, required this.amount});
+  const AmountDisplay({
+    super.key,
+    required this.amount,
+    this.alignment = Alignment.centerRight,
+  });
+
+  final Alignment alignment;
 
   /// Raw keypad input: digits with an optional '.' (e.g. "1500.5", "12.").
   final String amount;
@@ -34,9 +40,9 @@ class AmountDisplay extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        alignment: Alignment.centerRight,
+        alignment: alignment,
         child: FittedBox(
-          alignment: Alignment.centerRight,
+          alignment: alignment,
           fit: BoxFit.scaleDown,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,

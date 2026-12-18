@@ -501,7 +501,9 @@ class _MonobankScreenState extends State<MonobankScreen> {
                   )
                 : const Icon(Icons.sync_rounded),
             label: Text(
-              waiting ? loc.monoWait('${_cooldown.inSeconds}') : loc.monoSyncNow,
+              waiting
+                  ? loc.monoWait('${_cooldown.inSeconds}')
+                  : loc.monoSyncNow,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             style: FilledButton.styleFrom(

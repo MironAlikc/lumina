@@ -61,16 +61,16 @@ class MonobankApi {
     final json = await _get('/personal/statement/$accountId/$f/$t', token);
     if (json is! List) throw const MonobankNetworkException('bad statement');
     return [
-      for (final i in json) MonoStatementItem.fromJson(i as Map<String, dynamic>),
+      for (final i in json)
+        MonoStatementItem.fromJson(i as Map<String, dynamic>),
     ];
   }
 
   Future<Object?> _get(String path, String token) async {
     final http.Response res;
     try {
-      res = await _client
-          .get(Uri.parse('$_base$path'), headers: {'X-Token': token})
-          .timeout(_timeout);
+      res = await _client.get(Uri.parse('$_base$path'),
+          headers: {'X-Token': token}).timeout(_timeout);
     } on TimeoutException catch (e) {
       throw MonobankNetworkException(e);
     } on SocketException catch (e) {

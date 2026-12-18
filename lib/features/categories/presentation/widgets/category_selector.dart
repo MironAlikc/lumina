@@ -16,7 +16,13 @@ class CategorySelector extends StatefulWidget {
     required this.onSelected,
     this.autoSelect = true,
     this.recentCategoryIds = const [],
+    this.middle,
   });
+
+  /// Optional content between the type tabs and the category row (the add
+  /// screen puts the amount there). When set, the selector fills the height
+  /// it is given and [middle] takes the free space.
+  final Widget? middle;
 
   final CustomCategory? selectedCategory;
   final ValueChanged<CustomCategory> onSelected;
@@ -145,7 +151,8 @@ class _CategorySelectorState extends State<CategorySelector> {
       listener: (_, state) => _autoSelect(state),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize:
+            widget.middle == null ? MainAxisSize.min : MainAxisSize.max,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
@@ -174,7 +181,10 @@ class _CategorySelectorState extends State<CategorySelector> {
               ],
             ),
           ),
-          const SizedBox(height: 4),
+          if (widget.middle != null)
+            Expanded(child: widget.middle!)
+          else
+            const SizedBox(height: 4),
           SizedBox(
             height: 82,
             child: BlocBuilder<CategoriesCubit, CategoriesState>(

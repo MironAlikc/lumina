@@ -88,8 +88,8 @@ class BackupService {
       'createdAt': createdAt.toIso8601String(),
       'data': {
         'transactions': [
-          for (final m in Hive.box<HistoryExpenseModel>(HiveClient.historyBox)
-              .values)
+          for (final m
+              in Hive.box<HistoryExpenseModel>(HiveClient.historyBox).values)
             transactionToJson(m),
         ],
         'accounts': [
@@ -102,7 +102,8 @@ class BackupService {
             categoryToJson(m),
         ],
         'goals': [
-          for (final m in Hive.box<GoalExpenseModel>(HiveClient.goalsBox).values)
+          for (final m
+              in Hive.box<GoalExpenseModel>(HiveClient.goalsBox).values)
             goalToJson(m),
         ],
         'budgets': [

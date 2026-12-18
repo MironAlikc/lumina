@@ -18,6 +18,28 @@ class LegalLinks {
     defaultValue: 'https://mironalikc.github.io/lumina-legal/terms.html',
   );
 
+  static const supportEmail = 'mironyuk.apps@gmail.com';
+
+  /// Opens a pre-filled email to support; false if no mail app is set up.
+  static Future<bool> email({
+    required String subject,
+    required String body,
+  }) async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: supportEmail,
+      // Uri.queryParameters would encode spaces as '+', which mail apps
+      // show literally; encode by hand instead.
+      query: 'subject=${Uri.encodeComponent(subject)}'
+          '&body=${Uri.encodeComponent(body)}',
+    );
+    try {
+      return await launchUrl(uri);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Opens [url] in the browser; returns false if it could not be opened.
   static Future<bool> open(String url) async {
     try {

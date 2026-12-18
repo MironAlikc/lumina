@@ -152,18 +152,18 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                 // Text recognition runs on Apple Vision (it reads Cyrillic);
                 // Android only has the fiscal QR scanner.
                 if (Theme.of(context).platform == TargetPlatform.iOS) ...[
-                _SourceTile(
-                  icon: Icons.photo_camera_rounded,
-                  label: loc.scanFromCamera,
-                  textColor: mainText,
-                  onTap: () => _ocr(ImageSource.camera),
-                ),
-                _SourceTile(
-                  icon: Icons.photo_library_rounded,
-                  label: loc.scanFromGallery,
-                  textColor: mainText,
-                  onTap: () => _ocr(ImageSource.gallery),
-                ),
+                  _SourceTile(
+                    icon: Icons.photo_camera_rounded,
+                    label: loc.scanFromCamera,
+                    textColor: mainText,
+                    onTap: () => _ocr(ImageSource.camera),
+                  ),
+                  _SourceTile(
+                    icon: Icons.photo_library_rounded,
+                    label: loc.scanFromGallery,
+                    textColor: mainText,
+                    onTap: () => _ocr(ImageSource.gallery),
+                  ),
                 ],
                 _SourceTile(
                   icon: Icons.qr_code_scanner_rounded,

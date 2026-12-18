@@ -416,5 +416,72 @@
   "reviewAccessHint": "Enter the code",
   "reviewAccessApply": "Apply",
   "reviewAccessDone": "Pro is now unlocked on this device",
-  "reviewAccessWrong": "Invalid code"
+  "reviewAccessWrong": "Invalid code",
+  "addTodayAfter": "Left for today after this: {amount}",
+  "@addTodayAfter": { "placeholders": { "amount": { "type": "String" } } },
+  "addTodayLimitReached": "This uses up today's allowance",
+  "navSettings": "Settings",
+  "reportProblem": "Report a problem",
+  "reportProblemHint": "Email the developer — we read every message",
+  "reportProblemSubject": "Lumina: problem report",
+  "reportProblemBody": "What happened and what did you expect?",
+  "reportProblemNoMail": "No mail app found. Write to us: {email}",
+  "@reportProblemNoMail": { "placeholders": { "email": { "type": "String" } } },
+  "monoAutoAdded": "Monobank: {count} new operations added",
+  "@monoAutoAdded": { "placeholders": { "count": { "type": "int" } } },
+  "dashMonoTitle": "Connect Monobank",
+  "dashMonoHint": "Card purchases will record themselves",
+  "historyViewList": "List",
+  "historyViewCalendar": "Calendar",
+  "historyViewTable": "Table",
+  "reminderTitle": "Reminder",
+  "reminderHintOff": "Evening, if nothing is logged",
+  "reminderTime": "Time",
+  "reminderNotifTitle": "How was your day? 👀",
+  "reminderNotifBody": "Log your spending — it takes 10 seconds",
+  "reminderPermissionDenied": "Allow notifications for Lumina in your phone settings",
+  "reminderPromptTitle": "Remind you in the evening?",
+  "reminderPromptHint": "One notification, only on days you haven't logged anything",
+  "reminderPromptEnable": "Turn on",
+  "reminderHintOn": "Daily at {time} if nothing is logged",
+  "@reminderHintOn": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "reminderEnabled": "Reminder at {time} is on",
+  "@reminderEnabled": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "streakBudget": "{count, plural, one{{count} day within limit} other{{count} days within limit}}",
+  "@streakBudget": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakLogging": "{count, plural, one{{count} day in a row with entries} other{{count} days in a row with entries}}",
+  "@streakLogging": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakMilestoneBudget": "{count, plural, one{{count} day within limit!} other{{count} days within limit!}}",
+  "@streakMilestoneBudget": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakMilestoneLogging": "{count, plural, one{{count} day in a row!} other{{count} days in a row!}}",
+  "@streakMilestoneLogging": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakMilestoneBody": "No overspending — keep it up.",
+  "streakInfoTitle": "Streak",
+  "streakInfoBudget": "A day counts when you spend no more than the daily norm: your monthly limit divided by the days in the month. Today counts in the evening.",
+  "streakInfoLogging": "Days in a row when you logged something. Set a monthly limit and the streak will count days without overspending.",
+  "legalPrivacyShort": "Privacy"
 }

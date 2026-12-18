@@ -265,8 +265,9 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
                     record: transaction,
                     category: matchedCategory,
                     currencySymbol: widget.currencySymbol,
-                    onDelete: () => widget.onDeleteTransaction(transaction),
-                    onEdit: () => widget.onEditTransaction(transaction),
+                    // Tap: details, long press: edit, swipe: delete
+                    // with undo — same as the list, no extra buttons.
+                    timeOnly: true,
                   );
                 },
               ),

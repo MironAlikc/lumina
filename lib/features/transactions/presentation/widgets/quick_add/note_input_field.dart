@@ -7,7 +7,10 @@ class NoteInputField extends StatelessWidget {
     super.key,
     required this.controller,
     this.maxLength = 80,
+    this.autofocus = false,
   });
+
+  final bool autofocus;
 
   final TextEditingController controller;
   final int maxLength;
@@ -37,6 +40,7 @@ class NoteInputField extends StatelessWidget {
         ),
         child: TextField(
           controller: controller,
+          autofocus: autofocus,
           maxLines: 1,
           maxLength: maxLength,
           textCapitalization: TextCapitalization.sentences,
