@@ -31,22 +31,24 @@ class _MonobankScreenState extends State<MonobankScreen> {
   bool? _connected;
   bool _busy = false;
   String? _error;
+
+  /// Cards to choose from, with the token they were loaded with.
   List<MonoAccount>? _cards;
+  String _cardsToken = '';
+  Set<String> _selected = {};
   Duration _cooldown = Duration.zero;
   Timer? _ticker;
-
-  /// After linking, the first import waits for the 60 s API limit and then
-  /// starts by itself.
-  bool _autoSyncPending = false;
 
   @override
   void initState() {
     super.initState();
+    _service.addListener(_startTicker);
     _refreshState();
   }
 
   @override
   void dispose() {
+    _service.removeListener(_startTicker);
     _ticker?.cancel();
     _token.dispose();
     super.dispose();
@@ -63,28 +65,10 @@ class _MonobankScreenState extends State<MonobankScreen> {
     _ticker?.cancel();
     if (!mounted) return;
     setState(() => _cooldown = _service.cooldownLeft());
-    if (_cooldown == Duration.zero) {
-      // Linked right at the end of a cooldown: start the first import now.
-      if (_autoSyncPending && _connected == true) {
-        _autoSyncPending = false;
-        _sync();
-      }
-      return;
-    }
+    if (_cooldown == Duration.zero) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      final left = _service.cooldownLeft();
-      setState(() => _cooldown = left);
-      if (left == Duration.zero) {
-        t.cancel();
-        if (_autoSyncPending) {
-          _autoSyncPending = false;
-          _sync();
-        }
-      }
+      setState(() => _cooldown = _service.cooldownLeft());
+      if (_cooldown == Duration.zero) t.cancel();
     });
   }
 
@@ -105,9 +89,15 @@ class _MonobankScreenState extends State<MonobankScreen> {
     }
   }
 
-  Future<void> _connect() async {
-    final token = _token.text.trim();
-    if (token.isEmpty || _busy) return;
+  Future<void> _connect() => _loadCards(_token.text.trim());
+
+  Future<void> _changeCards() async {
+    final token = await _service.store.readToken();
+    if (token != null) await _loadCards(token);
+  }
+
+  Future<void> _loadCards(String token) async {
+    if (token.isEmpty || _busy || !mounted) return;
     if (!await requirePro(context, ProFeature.monobank)) return;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
@@ -121,13 +111,21 @@ class _MonobankScreenState extends State<MonobankScreen> {
     try {
       final cards = await _service.fetchAccounts(token, currency);
       if (!mounted) return;
-      if (cards.isEmpty) {
-        setState(() => _error = loc.monoNoCards);
-      } else if (cards.length == 1) {
-        await _link(cards.single);
-      } else {
-        setState(() => _cards = cards);
-      }
+      final linked = {for (final c in _service.store.cards) c.cardId};
+      setState(() {
+        if (cards.isEmpty) {
+          _error = loc.monoNoCards;
+          return;
+        }
+        _cards = cards;
+        _cardsToken = token;
+        // First time: everything on, nothing gets forgotten.
+        _selected = {
+          for (final c in cards)
+            if (linked.isEmpty || linked.contains(c.id)) c.id,
+        };
+      });
+      if (linked.isEmpty && cards.length == 1) await _saveCards();
     } on MonobankException catch (e) {
       if (mounted) setState(() => _error = _errorText(e, loc));
     } finally {
@@ -136,18 +134,20 @@ class _MonobankScreenState extends State<MonobankScreen> {
     }
   }
 
-  Future<void> _link(MonoAccount card) async {
+  Future<void> _saveCards() async {
+    final cards = _cards;
+    if (cards == null || _selected.isEmpty) return;
     setState(() => _busy = true);
     try {
-      await _service.link(
-        token: _token.text.trim(),
-        card: card,
+      await _service.setCards(
+        token: _cardsToken,
+        offered: cards,
+        selected: _selected,
         accounts: context.read<AccountCubit>(),
       );
       HapticFeedback.mediumImpact();
       _token.clear();
       _cards = null;
-      _autoSyncPending = true;
       await _refreshState();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -164,12 +164,15 @@ class _MonobankScreenState extends State<MonobankScreen> {
       _busy = true;
       _error = null;
     });
+    _service.markAllDue();
     try {
       final added = await _service.sync(
         accounts: context.read<AccountCubit>(),
         history: context.read<HistoryCubit>(),
       );
       HapticFeedback.lightImpact();
+      // The other cards follow by themselves; it is too early for "nothing".
+      if (added == 0 && _service.hasPending) return;
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -208,7 +211,6 @@ class _MonobankScreenState extends State<MonobankScreen> {
     );
     if (ok != true) return;
     await _service.disconnect();
-    _autoSyncPending = false;
     await _refreshState();
   }
 
@@ -227,10 +229,9 @@ class _MonobankScreenState extends State<MonobankScreen> {
       body: SafeArea(
         child: switch (_connected) {
           null => const Center(child: CircularProgressIndicator()),
+          _ when _cards != null => _cardPicker(loc, palette),
           true => _connectedView(loc, palette),
-          false => _cards != null
-              ? _cardPicker(loc, palette)
-              : _connectView(loc, palette),
+          false => _connectView(loc, palette),
         },
       ),
     );
@@ -408,9 +409,14 @@ class _MonobankScreenState extends State<MonobankScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
-            child: ListTile(
+            child: CheckboxListTile(
               enabled: !_busy,
-              leading: const Icon(
+              value: _selected.contains(card.id),
+              activeColor: LuminaColors.accent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              secondary: const Icon(
                 Icons.credit_card_rounded,
                 color: LuminaColors.accent,
               ),
@@ -425,65 +431,91 @@ class _MonobankScreenState extends State<MonobankScreen> {
                 Money.format(card.balance / 100, locale, symbol: symbol),
                 style: TextStyle(color: palette.textSecondary),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _link(card),
+              onChanged: (on) => setState(
+                () => on == true
+                    ? _selected.add(card.id)
+                    : _selected.remove(card.id),
+              ),
             ),
           ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: _busy || _selected.isEmpty ? null : _saveCards,
+            style: FilledButton.styleFrom(
+              backgroundColor: LuminaColors.accent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              loc.save,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _connectedView(AppLocalizations loc, LuminaPalette palette) {
     final locale = Localizations.localeOf(context).toString();
-    final last = _service.store.lastSync;
+    final time = DateFormat.MMMd(locale).add_Hm();
     final waiting = _cooldown > Duration.zero;
-    final lastText = last == null
-        ? (_autoSyncPending ? loc.monoFirstSyncSoon : loc.monoNeverSynced)
-        : loc.monoLastSync(DateFormat.MMMd(locale).add_Hm().format(last));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.credit_card_rounded, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Monobank ${_service.store.pan ?? ''}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+        for (final card in _service.store.cards)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1C1C1E),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.credit_card_rounded, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Monobank ${card.pan}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      lastText,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12.5,
+                      const SizedBox(height: 4),
+                      Text(
+                        switch (card.lastSync) {
+                          null => loc.monoFirstSyncSoon,
+                          final last => loc.monoLastSync(time.format(last)),
+                        },
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(
-                Icons.check_circle_rounded,
-                color: LuminaColors.success,
-              ),
-            ],
+                Icon(
+                  card.lastSync == null
+                      ? Icons.schedule_rounded
+                      : Icons.check_circle_rounded,
+                  color: card.lastSync == null
+                      ? Colors.white70
+                      : LuminaColors.success,
+                ),
+              ],
+            ),
           ),
-        ),
         _errorBanner(),
         const SizedBox(height: 16),
         SizedBox(
@@ -521,6 +553,10 @@ class _MonobankScreenState extends State<MonobankScreen> {
           style: TextStyle(fontSize: 12.5, color: palette.textSecondary),
         ),
         const SizedBox(height: 24),
+        TextButton(
+          onPressed: _busy || waiting ? null : _changeCards,
+          child: Text(loc.monoChooseCard),
+        ),
         TextButton(
           onPressed: _busy ? null : _disconnect,
           style: TextButton.styleFrom(foregroundColor: LuminaColors.error),

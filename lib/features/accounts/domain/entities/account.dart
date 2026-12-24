@@ -9,7 +9,6 @@ class Account {
     required this.balance,
     required this.iconCode,
     required this.colorValue,
-    this.isSynced = false,
   });
 
   final String id;
@@ -17,7 +16,6 @@ class Account {
   final double balance;
   final String iconCode;
   final int colorValue;
-  final bool isSynced;
 
   /// Built-in accounts are created with English names ('Cash', 'Card');
   /// show them in the user's language until the user renames them.
@@ -33,7 +31,6 @@ class Account {
     double? balance,
     String? iconCode,
     int? colorValue,
-    bool? isSynced,
   }) {
     return Account(
       id: id ?? this.id,
@@ -41,7 +38,6 @@ class Account {
       balance: balance ?? this.balance,
       iconCode: iconCode ?? this.iconCode,
       colorValue: colorValue ?? this.colorValue,
-      isSynced: isSynced ?? this.isSynced,
     );
   }
 
@@ -53,11 +49,9 @@ class Account {
         other.name == name &&
         other.balance == balance &&
         other.iconCode == iconCode &&
-        other.colorValue == colorValue &&
-        other.isSynced == isSynced;
+        other.colorValue == colorValue;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, balance, iconCode, colorValue, isSynced);
+  int get hashCode => Object.hash(id, name, balance, iconCode, colorValue);
 }

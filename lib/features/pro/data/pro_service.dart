@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:lumina/core/database/hive_client.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 /// Lumina Pro via RevenueCat.
@@ -24,27 +22,6 @@ class ProService {
   bool get isAvailable => _configured;
 
   static bool get devUnlocked => kDebugMode && _devPro;
-
-  /// Store reviewers (Google Play / App Review) cannot pay, so a code
-  /// given in the console's "App access" form unlocks Pro on one device.
-  /// The flag is stored locally; it does not touch RevenueCat.
-  static const _reviewCode = 'LUMINA-REVIEW-2026';
-  static const _reviewKey = 'pro_review_unlocked';
-
-  static bool get reviewUnlocked {
-    if (!Hive.isBoxOpen(HiveClient.settingsBox)) return false;
-    return Hive.box<dynamic>(HiveClient.settingsBox).get(_reviewKey) == true;
-  }
-
-  /// Pro without a store purchase: debug flag or reviewer code.
-  static bool get unlockedLocally => devUnlocked || reviewUnlocked;
-
-  /// `true` if [code] is valid; Pro then stays on for this device.
-  Future<bool> redeemReviewCode(String code) async {
-    if (code.trim().toUpperCase() != _reviewCode) return false;
-    await Hive.box<dynamic>(HiveClient.settingsBox).put(_reviewKey, true);
-    return true;
-  }
 
   Future<void> init() async {
     if (kIsWeb) return;
@@ -71,7 +48,7 @@ class ProService {
 
   /// Works offline too: the SDK answers from its cache.
   Future<bool> isPro() async {
-    if (unlockedLocally) return true;
+    if (devUnlocked) return true;
     if (!_configured) return false;
     try {
       return _hasPro(await Purchases.getCustomerInfo());
@@ -85,7 +62,7 @@ class ProService {
   void listen(ValueChanged<bool> onChange) {
     if (!_configured) return;
     Purchases.addCustomerInfoUpdateListener(
-      (i) => onChange(unlockedLocally || _hasPro(i)),
+      (i) => onChange(devUnlocked || _hasPro(i)),
     );
   }
 

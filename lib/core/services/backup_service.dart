@@ -61,10 +61,7 @@ class BackupService {
     'is_biometric_enabled',
     // Bank link: the token lives in the device keychain and is not backed
     // up, so the link must not travel without it.
-    'mono_account_id',
-    'mono_lumina_account_id',
-    'mono_pan',
-    'mono_last_sync_ms',
+    'mono_cards',
     'mono_last_call_ms',
   };
 
@@ -264,7 +261,6 @@ class BackupService {
         'date': m.date.toIso8601String(),
         'productName': m.productName,
         'price': m.price,
-        'isSynced': m.isSynced,
         'categoryId': m.categoryId,
         'type': m.type.name,
         'categoryName': m.categoryName,
@@ -278,7 +274,6 @@ class BackupService {
         date: _date(j, 'date'),
         productName: _str(j, 'productName'),
         price: _num(j, 'price'),
-        isSynced: j['isSynced'] == true,
         categoryId: _str(j, 'categoryId'),
         type: TransactionType.values.firstWhere(
           (t) => t.name == j['type'],
@@ -295,7 +290,6 @@ class BackupService {
         'balance': m.balance,
         'iconCode': m.iconCode,
         'colorValue': m.colorValue,
-        'isSynced': m.isSynced,
       };
 
   static AccountModel accountFromJson(Map<String, dynamic> j) => AccountModel(
@@ -304,7 +298,6 @@ class BackupService {
         balance: _num(j, 'balance'),
         iconCode: _str(j, 'iconCode'),
         colorValue: _int(j, 'colorValue'),
-        isSynced: j['isSynced'] == true,
       );
 
   static Map<String, Object?> categoryToJson(CustomCategory m) => {

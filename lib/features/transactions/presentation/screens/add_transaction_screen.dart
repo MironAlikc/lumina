@@ -318,7 +318,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       price: amount,
       category: category.id,
       type: category.type,
-      isSynced: false,
       accountId: accountId,
       targetAccountId: isTransfer ? _selectedTargetAccountId : null,
     );

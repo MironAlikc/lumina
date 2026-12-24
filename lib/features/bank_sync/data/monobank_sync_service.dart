@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:lumina/core/enums/app_currency.dart';
+import 'package:lumina/features/accounts/data/repositories/account_repository_impl.dart';
 import 'package:lumina/features/accounts/domain/entities/account.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
 import 'package:lumina/features/bank_sync/data/monobank_api.dart';
 import 'package:lumina/features/bank_sync/data/monobank_store.dart';
+import 'package:lumina/features/bank_sync/domain/bank_duplicate_matcher.dart';
+import 'package:lumina/features/bank_sync/domain/mcc_category_mapper.dart';
+import 'package:lumina/features/bank_sync/domain/mono_card_link.dart';
 import 'package:lumina/features/bank_sync/domain/mono_models.dart';
 import 'package:lumina/features/bank_sync/domain/mono_statement_mapper.dart';
+import 'package:lumina/features/bank_sync/domain/own_transfer_matcher.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/transactions/domain/repositories/history_repository.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 
@@ -20,7 +26,11 @@ class MonobankNotConnectedException extends MonobankException {
   const MonobankNotConnectedException();
 }
 
-class MonobankSyncService {
+/// Keeps the connected Monobank cards up to date.
+///
+/// The bank allows one request per minute, so every [sync] refreshes one
+/// card. Listeners are told when cards are waiting for their turn.
+class MonobankSyncService with ChangeNotifier {
   MonobankSyncService({
     required IHistoryRepository historyRepository,
     MonobankApi? api,
@@ -42,6 +52,7 @@ class MonobankSyncService {
   static const _overlap = Duration(hours: 6);
 
   Future<void>? _running;
+  DateTime? _dueSince;
 
   static int isoCode(AppCurrency c) => switch (c) {
         AppCurrency.uah => 980,
@@ -52,7 +63,24 @@ class MonobankSyncService {
   MonobankStore get store => _store;
 
   Future<bool> isConnected() async =>
-      _store.luminaAccountId != null && (await _store.readToken()) != null;
+      _store.cards.isNotEmpty && (await _store.readToken()) != null;
+
+  /// Asks for fresh data of every card; [sync] then goes through them.
+  void markAllDue() {
+    _dueSince = _now();
+    notifyListeners();
+  }
+
+  /// Cards are still waiting for a [sync].
+  bool get hasPending => _store.cards.any(_isPending);
+
+  bool _isPending(MonoCardLink card) {
+    final last = card.lastSync;
+    final due = _dueSince;
+    return card.gap != null ||
+        last == null ||
+        (due != null && last.isBefore(due));
+  }
 
   Duration cooldownLeft() {
     final last = _store.lastCall;
@@ -82,38 +110,58 @@ class MonobankSyncService {
     ];
   }
 
-  /// Saves the token and links [card] to a Lumina account that starts with
-  /// the card's real balance.
-  Future<void> link({
+  /// Connects the [selected] cards out of the [offered] ones and disconnects
+  /// the rest. Each card gets a Lumina account with its real balance; the
+  /// accounts and records of disconnected cards stay.
+  Future<void> setCards({
     required String token,
-    required MonoAccount card,
+    required List<MonoAccount> offered,
+    required Set<String> selected,
     required AccountCubit accounts,
   }) async {
-    final id = 'acc_mono_${card.id}';
-    final balance = card.balance / 100;
-    final existing = accounts.state.accounts.where((a) => a.id == id);
-    if (existing.isNotEmpty) {
-      await accounts.updateAccount(existing.first.copyWith(balance: balance));
-    } else {
-      await accounts.addAccount(
-        Account(
-          id: id,
-          name: 'Monobank ${card.shortPan}',
-          balance: balance,
-          iconCode: 'credit_card',
-          colorValue: 0xFF1C1C1E,
-        ),
+    final linked = {for (final c in _store.cards) c.cardId: c};
+    for (final card in offered) {
+      if (!selected.contains(card.id)) {
+        linked.remove(card.id);
+        continue;
+      }
+      final accountId = '${AccountRepositoryImpl.bankLinkedPrefix}${card.id}';
+      await _saveAccount(accountId, card, accounts);
+      linked[card.id] ??= MonoCardLink(
+        cardId: card.id,
+        accountId: accountId,
+        pan: card.shortPan,
       );
     }
     await _store.writeToken(token);
-    await _store.saveLink(
-      monoAccountId: card.id,
-      luminaAccountId: id,
-      pan: card.shortPan,
+    await _store.saveCards(linked.values.toList());
+    notifyListeners();
+  }
+
+  Future<void> _saveAccount(
+    String id,
+    MonoAccount card,
+    AccountCubit accounts,
+  ) async {
+    final balance = card.balance / 100;
+    final existing =
+        accounts.state.accounts.where((a) => a.id == id).firstOrNull;
+    if (existing != null) {
+      return accounts.updateAccount(existing.copyWith(balance: balance));
+    }
+    await accounts.addAccount(
+      Account(
+        id: id,
+        name: 'Monobank ${card.shortPan}',
+        balance: balance,
+        iconCode: 'credit_card',
+        colorValue: 0xFF1C1C1E,
+      ),
     );
   }
 
-  /// Imports new operations and returns how many were added.
+  /// Imports new operations of the card that waited longest and returns how
+  /// many were added.
   /// Concurrent calls share one run.
   Future<int> sync({
     required AccountCubit accounts,
@@ -132,40 +180,39 @@ class MonobankSyncService {
 
   Future<int> _sync(AccountCubit accounts, HistoryCubit history) async {
     final token = await _store.readToken();
-    final monoId = _store.monoAccountId;
-    final luminaId = _store.luminaAccountId;
-    if (token == null || monoId == null || luminaId == null) {
+    final cards = _store.cards;
+    if (token == null || cards.isEmpty) {
       throw const MonobankNotConnectedException();
     }
+    final pending = cards.where(_isPending);
+    final card = (pending.isEmpty ? cards : pending).reduce(
+      (a, b) => _requestedAt(b) < _requestedAt(a) ? b : a,
+    );
 
+    // Each run loads one window: first whatever is left of an earlier one,
+    // otherwise everything since the last sync.
     final now = _now();
-    final oldest = now.subtract(MonobankApi.maxStatementSpan);
-    final last = _store.lastSync;
-    var from = last == null ? oldest : last.subtract(_overlap);
-    if (from.isBefore(oldest)) from = oldest;
+    final gap = card.gap;
+    final last = card.lastSync;
+    final to = gap?.to ?? now;
+    final earliest = to.subtract(MonobankApi.maxStatementSpan);
+    final wanted = gap?.from ?? last?.subtract(_overlap) ?? earliest;
+    final from = wanted.isBefore(earliest) ? earliest : wanted;
 
-    final items = await _call(
-      () => _api.statement(token, accountId: monoId, from: from, to: now),
-    );
+    final items = await _call(() async {
+      await _store.updateCard(card.requested(now));
+      return _api.statement(token, accountId: card.cardId, from: from, to: to);
+    });
 
-    // From storage, not UI state: the source of truth for "already imported".
-    final stored = _history.getAllExpenses();
-    final existingIds = {for (final r in stored) r.id};
-    final records = _mapper(
-      items: items,
-      luminaAccountId: luminaId,
-      existingIds: existingIds,
-      learnedCategories: MonoStatementMapper.learnCategories(stored),
-    );
-    for (final r in records) {
-      await _history.saveExpense(r);
-    }
+    final (:added, :merged) = await _import(items, card.accountId);
 
     // The bank is the source of truth for the balance; the statement is
-    // newest-first and each item carries the balance after it.
-    if (items.isNotEmpty) {
-      final account =
-          accounts.state.accounts.where((a) => a.id == luminaId).firstOrNull;
+    // newest-first and each item carries the balance after it. Items of an
+    // older window carry an outdated balance.
+    if (gap == null && items.isNotEmpty) {
+      final account = accounts.state.accounts
+          .where((a) => a.id == card.accountId)
+          .firstOrNull;
       if (account != null) {
         await accounts.updateAccount(
           account.copyWith(balance: items.first.balance / 100),
@@ -173,13 +220,121 @@ class MonobankSyncService {
       }
     }
 
-    await _store.setLastSync(now);
-    if (records.isNotEmpty) await history.loadRecords();
+    // A full page means older items of the window were cut off.
+    var reached = from;
     if (items.length >= MonobankApi.pageSize) {
-      debugPrint('Monobank: page full, older items of the window skipped');
+      final oldest =
+          DateTime.fromMillisecondsSinceEpoch(items.last.time * 1000);
+      if (oldest.isBefore(to)) reached = oldest;
     }
-    return records.length;
+    await _store.updateCard(
+      card.requested(now).synced(
+            lastSync: gap == null ? now : last,
+            gap: reached.isAfter(wanted) ? (from: wanted, to: reached) : null,
+          ),
+    );
+    if (added + merged > 0) await history.loadRecords();
+    notifyListeners();
+    return added;
   }
 
-  Future<void> disconnect() => _store.clear();
+  static int _requestedAt(MonoCardLink card) =>
+      card.lastRequest?.millisecondsSinceEpoch ?? 0;
+
+  /// `merged`: operations that completed a transfer between own cards.
+  Future<({int added, int merged})> _import(
+    List<MonoStatementItem> items,
+    String luminaId,
+  ) async {
+    // From storage, not UI state: the source of truth for "already imported".
+    final stored = _history.getAllExpenses();
+    final handled = _history.getHandledImportIds();
+    final records = _mapper(
+      items: items,
+      luminaAccountId: luminaId,
+      existingIds: {for (final r in stored) r.id, ...handled},
+      learnedCategories: MonoStatementMapper.learnCategories(stored),
+    );
+    final duplicates = BankDuplicateMatcher.match(
+      bank: records,
+      manual: stored.where(
+        (r) => !MonoStatementMapper.isImported(r.id) && !handled.contains(r.id),
+      ),
+    );
+    await _markHandled(duplicates);
+
+    final linkedAccounts = {for (final c in _store.cards) c.accountId};
+    final personToPerson = {
+      for (final i in items)
+        if (i.mcc == MccCategoryMapper.personToPerson)
+          MonoStatementMapper.recordId(i),
+    };
+    final transfers = OwnTransferMatcher.match(
+      incoming: records.where(
+        (r) => personToPerson.contains(r.id) && !duplicates.containsKey(r.id),
+      ),
+      stored: stored.where(
+        (r) =>
+            MonoStatementMapper.isImported(r.id) &&
+            linkedAccounts.contains(r.accountId),
+      ),
+    );
+    await _history.markImportHandled(transfers.keys);
+
+    var added = 0;
+    for (final r in records) {
+      if (duplicates.containsKey(r.id)) continue;
+      final other = transfers[r.id];
+      if (other != null) {
+        final (from, to) = r.isExpense ? (r, other) : (other, r);
+        await _history.saveExpense(
+          other.copyWith(
+            type: CategoryEntity.typeTransfer,
+            category: CategoryEntity.transferId,
+            accountId: from.accountId,
+            targetAccountId: to.accountId,
+          ),
+        );
+        continue;
+      }
+      await _history.saveExpense(r);
+      added++;
+    }
+    return (added: added, merged: transfers.length);
+  }
+
+  /// Call after saving records by hand (a scanned receipt). If the bank
+  /// already delivered that purchase, the detailed manual records replace it.
+  /// The manual records are already saved, so a failure here only leaves a
+  /// visible duplicate and must not fail the save.
+  Future<void> replaceImported(
+    Iterable<String> manualIds, {
+    required HistoryCubit history,
+  }) async {
+    try {
+      final ids = manualIds.toSet();
+      final stored = _history.getAllExpenses();
+      final duplicates = BankDuplicateMatcher.match(
+        bank: stored.where((r) => MonoStatementMapper.isImported(r.id)),
+        manual: stored.where((r) => ids.contains(r.id)),
+      );
+      await _markHandled(duplicates);
+      for (final id in duplicates.keys) {
+        await history.removeRecord(id);
+      }
+    } catch (e, st) {
+      debugPrint('Replacing imported operations failed: $e\n$st');
+    }
+  }
+
+  Future<void> _markHandled(Map<String, List<String>> duplicates) =>
+      _history.markImportHandled([
+        ...duplicates.keys,
+        for (final ids in duplicates.values) ...ids,
+      ]);
+
+  Future<void> disconnect() async {
+    await _store.clear();
+    notifyListeners();
+  }
 }

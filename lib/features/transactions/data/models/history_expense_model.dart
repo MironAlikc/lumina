@@ -23,8 +23,7 @@ class HistoryExpenseModel extends HiveObject {
   final String productName;
   @HiveField(3)
   final double price;
-  @HiveField(4)
-  final bool isSynced;
+  // Field 4 held a cloud sync flag; do not reuse the number.
   @HiveField(5)
   final String categoryId;
   @HiveField(6)
@@ -41,7 +40,6 @@ class HistoryExpenseModel extends HiveObject {
     required this.date,
     required this.productName,
     required this.price,
-    this.isSynced = false,
     required this.categoryId,
     this.type = TransactionType.expense,
     this.categoryName,
@@ -58,7 +56,6 @@ class HistoryExpenseModel extends HiveObject {
     DateTime? date,
     String? productName,
     double? price,
-    bool? isSynced,
     String? categoryId,
     TransactionType? type,
     String? categoryName,
@@ -70,7 +67,6 @@ class HistoryExpenseModel extends HiveObject {
       date: date ?? this.date,
       productName: productName ?? this.productName,
       price: price ?? this.price,
-      isSynced: isSynced ?? this.isSynced,
       categoryId: categoryId ?? this.categoryId,
       type: type ?? this.type,
       categoryName: categoryName ?? this.categoryName,
@@ -86,7 +82,6 @@ class HistoryExpenseModel extends HiveObject {
         price: price,
         category: categoryId,
         type: type.name,
-        isSynced: isSynced,
         accountId: accountId,
         targetAccountId: targetAccountId,
       );
@@ -106,51 +101,8 @@ class HistoryExpenseModel extends HiveObject {
       categoryId: entity.category,
       categoryName: null,
       type: parsedType,
-      isSynced: entity.isSynced,
       accountId: entity.accountId,
       targetAccountId: entity.targetAccountId,
-    );
-  }
-
-  Map<String, dynamic> toSupabaseMap(String userId) {
-    return {
-      'id': id,
-      'user_id': userId,
-      'product_name': productName,
-      'price': price,
-      'date': date.toIso8601String(),
-      'category_id': categoryId,
-      'category_name': categoryName ?? '',
-      'type': type.name,
-      'account_id': accountId,
-      'target_account_id': targetAccountId,
-    };
-  }
-
-  factory HistoryExpenseModel.fromSupabase(Map<String, dynamic> map) {
-    final rawType = map['type'] as String?;
-    final parsedType = switch (rawType) {
-      'income' => TransactionType.income,
-      'transfer' => TransactionType.transfer,
-      _ => TransactionType.expense,
-    };
-
-    final rawDate = map['date'];
-    final parsedDate = rawDate is String
-        ? (DateTime.tryParse(rawDate) ?? DateTime.now())
-        : DateTime.now();
-
-    return HistoryExpenseModel(
-      id: (map['id'] as String?) ?? '',
-      date: parsedDate,
-      price: (map['price'] as num?)?.toDouble() ?? 0.0,
-      productName: (map['product_name'] as String?) ?? '',
-      isSynced: true,
-      categoryId: (map['category_id'] as String?) ?? 'cat_food',
-      categoryName: map['category_name'] as String?,
-      type: parsedType,
-      accountId: map['account_id'] as String?,
-      targetAccountId: map['target_account_id'] as String?,
     );
   }
 }

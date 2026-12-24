@@ -11,7 +11,6 @@ import 'package:lumina/core/database/demo_seeder.dart';
 import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/services/notification_service.dart';
-import 'package:lumina/core/services/sync_service.dart';
 import 'package:lumina/features/onboarding/data/onboarding_store.dart';
 import 'package:lumina/features/pro/data/pro_service.dart';
 import 'package:lumina/features/settings/data/repositories/settings_repository_impl.dart';
@@ -19,7 +18,6 @@ import 'package:lumina/features/settings/domain/usecases/settings_usecases.dart'
 import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart';
 import 'package:lumina/features/settings/presentation/cubits/language_cubit.dart';
 import 'package:lumina/features/settings/presentation/cubits/theme_cubit.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 // идентификатор ua.mironyuk.lumina
 Future<void> main() async {
@@ -104,30 +102,13 @@ Future<Widget> _bootstrap() async {
     themeCubit.hydrate(),
   ]);
 
-  await _initSupabase();
   await _initNotifications();
-
-  SyncService.init();
 
   return LuminaApp(
     languageCubit: languageCubit,
     currencyCubit: currencyCubit,
     themeCubit: themeCubit,
   );
-}
-
-Future<void> _initSupabase() async {
-  const url = String.fromEnvironment('SUPABASE_URL');
-  const key = String.fromEnvironment('SUPABASE_ANON_KEY');
-  if (url.isEmpty || key.isEmpty) {
-    debugPrint('Supabase skipped: pass SUPABASE_URL and SUPABASE_ANON_KEY');
-    return;
-  }
-  try {
-    await Supabase.initialize(url: url, publishableKey: key);
-  } catch (e, st) {
-    debugPrint('Supabase init failed, local mode: $e\n$st');
-  }
 }
 
 Future<void> _initNotifications() async {

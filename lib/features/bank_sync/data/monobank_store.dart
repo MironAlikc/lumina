@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:lumina/core/database/hive_client.dart';
+import 'package:lumina/features/bank_sync/domain/mono_card_link.dart';
 
 /// Where the Monobank connection lives.
 /// The token gives read access to the user's bank statement, so it goes to
@@ -10,10 +11,7 @@ class MonobankStore {
       : _secure = secure ?? const FlutterSecureStorage();
 
   static const _tokenKey = 'monobank_token';
-  static const _monoAccountKey = 'mono_account_id';
-  static const _luminaAccountKey = 'mono_lumina_account_id';
-  static const _panKey = 'mono_pan';
-  static const _lastSyncKey = 'mono_last_sync_ms';
+  static const cardsKey = 'mono_cards';
   static const _lastCallKey = 'mono_last_call_ms';
 
   final FlutterSecureStorage _secure;
@@ -24,43 +22,30 @@ class MonobankStore {
   Future<void> writeToken(String token) =>
       _secure.write(key: _tokenKey, value: token);
 
-  String? get monoAccountId => _box.get(_monoAccountKey) as String?;
-  String? get luminaAccountId => _box.get(_luminaAccountKey) as String?;
-  String? get pan => _box.get(_panKey) as String?;
+  List<MonoCardLink> get cards => [
+        for (final m in (_box.get(cardsKey) as List? ?? const []))
+          MonoCardLink.fromMap(m as Map),
+      ];
 
-  DateTime? get lastSync => _ms(_lastSyncKey);
-  DateTime? get lastCall => _ms(_lastCallKey);
+  Future<void> saveCards(List<MonoCardLink> cards) =>
+      _box.put(cardsKey, [for (final c in cards) c.toMap()]);
 
-  DateTime? _ms(String key) {
-    final v = _box.get(key);
+  /// Does nothing if the card was disconnected in the meantime.
+  Future<void> updateCard(MonoCardLink card) => saveCards([
+        for (final c in cards) c.cardId == card.cardId ? card : c,
+      ]);
+
+  DateTime? get lastCall {
+    final v = _box.get(_lastCallKey);
     return v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
   }
 
-  Future<void> saveLink({
-    required String monoAccountId,
-    required String luminaAccountId,
-    required String pan,
-  }) =>
-      _box.putAll({
-        _monoAccountKey: monoAccountId,
-        _luminaAccountKey: luminaAccountId,
-        _panKey: pan,
-      });
-
-  Future<void> setLastSync(DateTime t) =>
-      _box.put(_lastSyncKey, t.millisecondsSinceEpoch);
   Future<void> setLastCall(DateTime t) =>
       _box.put(_lastCallKey, t.millisecondsSinceEpoch);
 
-  /// Forgets the connection. Imported records and the account stay.
+  /// Forgets the connection. Imported records and accounts stay.
   Future<void> clear() async {
     await _secure.delete(key: _tokenKey);
-    await _box.deleteAll([
-      _monoAccountKey,
-      _luminaAccountKey,
-      _panKey,
-      _lastSyncKey,
-      _lastCallKey,
-    ]);
+    await _box.deleteAll([cardsKey, _lastCallKey]);
   }
 }

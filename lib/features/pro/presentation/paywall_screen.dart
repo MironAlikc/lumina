@@ -119,12 +119,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
         loc.proFeatureMonoHint
       ),
       (
-        ProFeature.receipts, Icons.document_scanner_rounded,
+        ProFeature.receipts,
+        Icons.document_scanner_rounded,
         loc.proFeatureReceipts,
-        // Photo recognition is iOS-only; Android scans the fiscal QR.
-        Theme.of(context).platform == TargetPlatform.iOS
-            ? loc.proFeatureReceiptsHint
-            : loc.proFeatureReceiptsHintQr
+        loc.proFeatureReceiptsHint,
       ),
       (
         ProFeature.budgets,

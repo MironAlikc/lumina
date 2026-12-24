@@ -18,9 +18,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get limit => 'Ліміт';
 
   @override
-  String get overLimit => 'Місячний ліміт перевищено';
-
-  @override
   String get income => 'Доходи';
 
   @override
@@ -58,9 +55,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get incomeFilter => 'Доходи';
-
-  @override
-  String get settingsTitle => 'Налаштування профілю';
 
   @override
   String get myWallet => 'Мій гаманець';
@@ -112,9 +106,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get yesterday => 'Вчора';
 
   @override
-  String get confirm => 'Підтвердити';
-
-  @override
   String get addNote => 'Додати нотатку…';
 
   @override
@@ -135,9 +126,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get addTemplate => 'Додати шаблон';
-
-  @override
-  String get budgetPeriod => 'Період';
 
   @override
   String get noLimitsThisMonth => 'На цей місяць ліміти ще не встановлені.';
@@ -194,9 +182,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get catHousing => 'Житло';
 
   @override
-  String get catIncome => 'Доходи';
-
-  @override
   String get catSalary => 'Зарплата';
 
   @override
@@ -210,42 +195,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get invalidNumber => 'Невірний формат числа';
-
-  @override
-  String get january => 'Січень';
-
-  @override
-  String get february => 'Лютий';
-
-  @override
-  String get march => 'Березень';
-
-  @override
-  String get april => 'Квітень';
-
-  @override
-  String get may => 'Травень';
-
-  @override
-  String get june => 'Червень';
-
-  @override
-  String get july => 'Липень';
-
-  @override
-  String get august => 'Серпень';
-
-  @override
-  String get september => 'Вересень';
-
-  @override
-  String get october => 'Жовтень';
-
-  @override
-  String get november => 'Листопад';
-
-  @override
-  String get december => 'Грудень';
 
   @override
   String get mon => 'пн';
@@ -302,9 +251,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get currencyEur => 'Євро';
 
   @override
-  String get insightNoData => 'Цього місяця немає витрат.';
-
-  @override
   String insightTopSpend(String category, String percent) {
     return 'Найбільше витрачаєте на «$category» ($percent% від витрат).';
   }
@@ -317,19 +263,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get analyticsTrendTab => 'Динаміка';
-
-  @override
-  String get tapToViewTransactions => 'Натисніть, щоб переглянути операції';
-
-  @override
-  String moreThanLastMonth(String percent) {
-    return '+$percent% до попереднього місяця';
-  }
-
-  @override
-  String lessThanLastMonth(String percent) {
-    return '-$percent% до попереднього місяця';
-  }
 
   @override
   String get topTransactions => 'Топ операцій';
@@ -431,12 +364,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String exportShareText(String month, String year) {
     return 'Звіт Lumina за $month.$year';
   }
-
-  @override
-  String get matrixIncomeTotal => 'Всього доходів';
-
-  @override
-  String get matrixExpenseTotal => 'Всього витрат';
 
   @override
   String get matrixNet => 'Баланс';
@@ -555,9 +482,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get targetAccountLabel => 'Рахунок призначення';
-
-  @override
-  String get createAccountFirst => 'Спочатку створіть рахунок';
 
   @override
   String get saveFailed => 'Не вдалося зберегти. Спробуйте ще раз.';
@@ -906,7 +830,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Токен дає доступ лише до перегляду виписки — переказувати гроші з ним не можна. Він зберігається в захищеному сховищі телефона.';
 
   @override
-  String get monoChooseCard => 'Оберіть картку';
+  String get monoChooseCard => 'Вибрати картки';
 
   @override
   String get monoNoCards => 'У Monobank немає карток у вибраній валюті';
@@ -926,21 +850,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get monoSyncNow => 'Синхронізувати';
 
   @override
-  String get monoNeverSynced => 'Ще не синхронізовано';
-
-  @override
   String get monoNothingNew => 'Нових операцій немає';
 
   @override
-  String get monoFirstSyncSoon =>
-      'Операції почнуть завантажуватися автоматично за хвилину';
+  String get monoFirstSyncSoon => 'Операції незабаром завантажаться самі';
 
   @override
   String get monoDisconnect => 'Відключити';
 
   @override
   String get monoDisconnectConfirm =>
-      'Відключити Monobank? Завантажені операції та рахунок залишаться.';
+      'Відключити Monobank? Завантажені операції та рахунки залишаться.';
 
   @override
   String get monoAutoNote =>
@@ -1083,28 +1003,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get legalTerms => 'Умови використання';
 
   @override
-  String get proFeatureReceiptsHintQr =>
-      'Відскануйте QR-код чека — покупка додасться сама';
-
-  @override
   String appVersionLabel(String version) {
     return 'Версія $version';
   }
-
-  @override
-  String get reviewAccessTitle => 'Код доступу';
-
-  @override
-  String get reviewAccessHint => 'Введіть код';
-
-  @override
-  String get reviewAccessApply => 'Застосувати';
-
-  @override
-  String get reviewAccessDone => 'Pro розблоковано на цьому пристрої';
-
-  @override
-  String get reviewAccessWrong => 'Невірний код';
 
   @override
   String addTodayAfter(String amount) {

@@ -20,8 +20,7 @@ class AccountModel extends HiveObject {
   @HiveField(4)
   final int colorValue;
 
-  @HiveField(5)
-  final bool isSynced;
+  // Field 5 held a cloud sync flag; do not reuse the number.
 
   AccountModel({
     required this.id,
@@ -29,7 +28,6 @@ class AccountModel extends HiveObject {
     required this.balance,
     required this.iconCode,
     required this.colorValue,
-    this.isSynced = false,
   });
 
   Account toEntity() => Account(
@@ -38,7 +36,6 @@ class AccountModel extends HiveObject {
         balance: balance,
         iconCode: iconCode,
         colorValue: colorValue,
-        isSynced: isSynced,
       );
 
   factory AccountModel.fromEntity(Account entity) => AccountModel(
@@ -47,7 +44,6 @@ class AccountModel extends HiveObject {
         balance: entity.balance,
         iconCode: entity.iconCode,
         colorValue: entity.colorValue,
-        isSynced: entity.isSynced,
       );
 
   AccountModel copyWith({
@@ -56,7 +52,6 @@ class AccountModel extends HiveObject {
     double? balance,
     String? iconCode,
     int? colorValue,
-    bool? isSynced,
   }) {
     return AccountModel(
       id: id ?? this.id,
@@ -64,29 +59,6 @@ class AccountModel extends HiveObject {
       balance: balance ?? this.balance,
       iconCode: iconCode ?? this.iconCode,
       colorValue: colorValue ?? this.colorValue,
-      isSynced: isSynced ?? this.isSynced,
-    );
-  }
-
-  Map<String, dynamic> toSupabaseMap(String userId) {
-    return {
-      'id': id,
-      'user_id': userId,
-      'name': name,
-      'balance': balance,
-      'icon_code': iconCode,
-      'color_value': colorValue,
-    };
-  }
-
-  factory AccountModel.fromSupabase(Map<String, dynamic> map) {
-    return AccountModel(
-      id: map['id'] as String,
-      name: map['name'] as String,
-      balance: (map['balance'] as num).toDouble(),
-      iconCode: (map['icon_code'] as String?) ?? 'wallet',
-      colorValue: ((map['color_value'] as num?) ?? 0xFF2E7D32).toInt(),
-      isSynced: true,
     );
   }
 }

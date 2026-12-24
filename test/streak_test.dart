@@ -9,7 +9,6 @@ HistoryExpense _expense(DateTime date, double price,
     date: date,
     productName: '',
     price: price,
-    isSynced: false,
     category: 'cat_food',
     type: type,
   );

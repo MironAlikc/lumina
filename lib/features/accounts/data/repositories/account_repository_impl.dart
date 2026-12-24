@@ -54,14 +54,14 @@ class AccountRepositoryImpl implements IAccountRepository {
 
   @override
   Future<List<Account>> addAccount(Account account) async {
-    final model = AccountModel.fromEntity(account).copyWith(isSynced: false);
+    final model = AccountModel.fromEntity(account);
     await _accountsBox.put(model.id, model);
     return _currentEntities();
   }
 
   @override
   Future<List<Account>> updateAccount(Account account) async {
-    final model = AccountModel.fromEntity(account).copyWith(isSynced: false);
+    final model = AccountModel.fromEntity(account);
     await _accountsBox.put(model.id, model);
     return _currentEntities();
   }
@@ -121,7 +121,6 @@ class AccountRepositoryImpl implements IAccountRepository {
       if (acc == null) throw StateError('Account ${e.key} not found');
       updates[e.key] = acc.copyWith(
         balance: _r2(acc.balance + e.value),
-        isSynced: false,
       );
     }
     await _accountsBox.putAll(updates);

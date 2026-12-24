@@ -115,7 +115,6 @@ void main() {
         date: DateTime(2025, 12, 1),
         productName: 'АТБ',
         price: 50,
-        isSynced: false,
         category: 'cat_shopping',
         type: 'expense',
       ),
@@ -135,7 +134,6 @@ void main() {
           date: d,
           productName: 'Сільпо',
           price: 1,
-          isSynced: false,
           category: cat,
           type: 'expense',
         );

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/di/injection_container.dart';
-import 'package:lumina/core/services/supabase_sync_service.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/widgets/lumina_loading_widget.dart';
 import 'package:lumina/core/widgets/responsive_layout.dart';
@@ -62,9 +61,8 @@ class DashboardScreen extends StatelessWidget {
     final accounts = context.read<AccountCubit>();
     final mono = sl<MonobankSyncService>();
     final isPro = context.read<ProCubit>().state;
-    if (isPro &&
-        await mono.isConnected() &&
-        mono.cooldownLeft() == Duration.zero) {
+    if (isPro && await mono.isConnected()) {
+      mono.markAllDue();
       try {
         await mono.sync(accounts: accounts, history: history);
       } catch (e) {
@@ -74,11 +72,6 @@ class DashboardScreen extends StatelessWidget {
       }
     }
     await history.loadRecords();
-    try {
-      await SupabaseSyncService.instance.syncNow();
-    } catch (e) {
-      debugPrint('Account sync error on pull-to-refresh: $e');
-    }
   }
 
   @override

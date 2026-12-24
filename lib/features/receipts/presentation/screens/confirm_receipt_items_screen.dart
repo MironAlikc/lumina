@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
+import 'package:lumina/features/bank_sync/data/monobank_sync_service.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_state.dart';
@@ -152,7 +154,6 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
             price: line.price,
             category: category.id,
             type: category.type,
-            isSynced: false,
             accountId: accountId,
           ),
         );
@@ -163,6 +164,7 @@ class _ConfirmReceiptItemsScreenState extends State<ConfirmReceiptItemsScreen> {
         if (mounted) setState(() => _saving = false);
         return;
       }
+      await sl<MonobankSyncService>().replaceImported(savedIds, history: cubit);
       if (mounted) navigator.pop(true);
     } catch (_) {
       for (final id in savedIds.reversed) {

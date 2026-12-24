@@ -8,7 +8,6 @@ HistoryExpense _r(DateTime date, double price, {String type = 'expense'}) {
     date: date,
     productName: '',
     price: price,
-    isSynced: false,
     category: 'cat_food',
     type: type,
   );

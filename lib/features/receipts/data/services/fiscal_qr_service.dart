@@ -1,3 +1,4 @@
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/receipts/data/services/receipt_parser.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 
@@ -29,7 +30,7 @@ class FiscalQrService {
       for (final e in uri.queryParameters.entries) e.key.toLowerCase(): e.value,
     };
 
-    final amount = ReceiptParser.parseAmount(
+    final amount = Money.parse(
       params['sm'] ?? params['sum'] ?? params['s'] ?? '',
     );
     if (amount == null || amount <= 0 || amount > _maxAmount) return null;

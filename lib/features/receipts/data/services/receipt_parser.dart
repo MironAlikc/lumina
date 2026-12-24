@@ -1,3 +1,4 @@
+import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/receipts/data/services/receipt_categorizer.dart';
 import 'package:lumina/features/receipts/domain/entities/scanned_receipt.dart';
 
@@ -115,32 +116,6 @@ class ReceiptParser {
     );
   }
 
-  static double? parseAmount(String raw) {
-    var s = raw.replaceAll(RegExp(r'[\s\u00a0]'), '');
-    if (s.isEmpty) return null;
-
-    final lastComma = s.lastIndexOf(',');
-    final lastDot = s.lastIndexOf('.');
-
-    if (lastComma >= 0 && lastDot >= 0) {
-      s = lastComma > lastDot
-          ? s.replaceAll('.', '').replaceAll(',', '.')
-          : s.replaceAll(',', '');
-    } else if (lastComma >= 0) {
-      final single = s.indexOf(',') == lastComma;
-      final digitsAfter = s.length - lastComma - 1;
-      s = single && digitsAfter <= 2
-          ? s.replaceAll(',', '.')
-          : s.replaceAll(',', '');
-    } else if (lastDot >= 0 && s.indexOf('.') != lastDot) {
-      s = s.replaceAll('.', '');
-    }
-
-    final value = double.tryParse(s);
-    if (value == null || value.isNaN || value.isInfinite) return null;
-    return (value * 100).round() / 100;
-  }
-
   static DateTime? buildDate(
     int year,
     int month,
@@ -223,9 +198,9 @@ class ReceiptParser {
     for (final line in lines) {
       final lower = _normalizeForTotal(line.toLowerCase());
       final p = _payableRe.firstMatch(lower);
-      if (p != null) payable = parseAmount(p.group(1)!);
+      if (p != null) payable = Money.parse(p.group(1)!);
       final m = _totalRe.firstMatch(lower);
-      if (m != null) total = parseAmount(m.group(1)!);
+      if (m != null) total = Money.parse(m.group(1)!);
     }
     final result = payable ?? total;
     return result != null && result > 0 ? result : null;
@@ -292,7 +267,7 @@ class ReceiptParser {
             line.replaceAll('−', '-').replaceAll('–', '-'),
           );
           if (m != null && items.isNotEmpty) {
-            final discount = parseAmount(m.group(1)!) ?? 0;
+            final discount = Money.parse(m.group(1)!) ?? 0;
             final last = items.removeLast();
             final next = (last.price - discount).clamp(0, last.price);
             items.add(last.copyWith(price: next.toDouble()));
@@ -305,10 +280,10 @@ class ReceiptParser {
       if (qty != null && pendingName != null) {
         final prices = _anyPriceRe.allMatches(line).toList();
         if (prices.isNotEmpty) {
-          final last = parseAmount(prices.last.group(0)!) ?? 0;
+          final last = Money.parse(prices.last.group(0)!) ?? 0;
           var price = last;
           if (prices.length == 1) {
-            final count = parseAmount(qty.group(1)!) ?? 1;
+            final count = Money.parse(qty.group(1)!) ?? 1;
             price = (last * count * 100).round() / 100;
           }
           flush(pendingName, price);
@@ -324,7 +299,7 @@ class ReceiptParser {
         if (restPrice != null) {
           flush(
             rest.substring(0, restPrice.start),
-            parseAmount(restPrice.group(1)!) ?? 0,
+            Money.parse(restPrice.group(1)!) ?? 0,
           );
           pendingName = null;
         } else {
@@ -338,7 +313,7 @@ class ReceiptParser {
 
       if (pendingName != null) {
         if (priceMatch != null) {
-          flush(pendingName, parseAmount(priceMatch.group(1)!) ?? 0);
+          flush(pendingName, Money.parse(priceMatch.group(1)!) ?? 0);
           pendingName = null;
         } else if (!_isMeta(lower) && continuation < 2) {
           pendingName = '$pendingName $line';
@@ -350,7 +325,7 @@ class ReceiptParser {
       if (priceMatch != null && !_stopNeedles.any(lower.contains)) {
         final name = line.substring(0, priceMatch.start);
         if (_hasLetters(name)) {
-          flush(name, parseAmount(priceMatch.group(1)!) ?? 0);
+          flush(name, Money.parse(priceMatch.group(1)!) ?? 0);
         }
       }
     }

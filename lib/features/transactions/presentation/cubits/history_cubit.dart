@@ -129,8 +129,6 @@ class HistoryCubit extends Cubit<HistoryState> {
         searchQuery: state.searchQuery,
         currentLimit: _repository.getBudgetLimit(),
       );
-
-      await _syncOfflineRecords();
     } finally {
       _loading = false;
     }
@@ -151,8 +149,6 @@ class HistoryCubit extends Cubit<HistoryState> {
           await _repository.deleteExpense(entity.id);
           rethrow;
         }
-
-        unawaited(_syncRecord(entity));
       });
     } catch (e, st) {
       debugPrint('Recurring payment check error: $e\n$st');
@@ -222,10 +218,8 @@ class HistoryCubit extends Cubit<HistoryState> {
     final weekStart = today.subtract(Duration(days: now.weekday - 1));
     final weekEnd = weekStart.add(const Duration(days: 7));
 
-    final sortedRecords = List<HistoryExpense>.from(records)
-      ..sort((a, b) => b.date.compareTo(a.date));
-
-    final monthFiltered = sortedRecords
+    // [records] come from the repository, newest first.
+    final monthFiltered = records
         .where((r) => r.date.month == month && r.date.year == year)
         .toList();
 
@@ -275,7 +269,7 @@ class HistoryCubit extends Cubit<HistoryState> {
 
     emit(
       state.copyWith(
-        allRecords: sortedRecords,
+        allRecords: records,
         filteredRecords: finalFiltered,
         totalBalance: _r2(incomes - expenses),
         totalIncomes: incomes,
@@ -315,14 +309,13 @@ class HistoryCubit extends Cubit<HistoryState> {
     }
 
     _refreshState();
-    unawaited(_syncRecord(record));
   }
 
   Future<void> updateRecord(HistoryExpense updated) async {
     final old = _repository.getById(updated.id);
     if (old == null) return addRecord(updated);
 
-    final next = updated.copyWith(isSynced: false);
+    final next = updated;
     await _repository.saveExpense(next);
 
     try {
@@ -345,7 +338,6 @@ class HistoryCubit extends Cubit<HistoryState> {
     }
 
     _refreshState();
-    unawaited(_syncRecord(next));
   }
 
   Future<void> removeRecord(String id) async {
@@ -368,7 +360,6 @@ class HistoryCubit extends Cubit<HistoryState> {
     }
 
     _refreshState();
-    unawaited(_repository.deleteFromCloud(id));
   }
 
   void _refreshState() {
@@ -382,23 +373,5 @@ class HistoryCubit extends Cubit<HistoryState> {
       searchQuery: state.searchQuery,
       currentLimit: state.budgetLimit,
     );
-  }
-
-  Future<void> _syncRecord(HistoryExpense record) async {
-    try {
-      await _repository.syncWithCloud(record);
-      _refreshState();
-    } catch (e, st) {
-      debugPrint('Sync error: $e\n$st');
-    }
-  }
-
-  Future<void> _syncOfflineRecords() async {
-    try {
-      await _repository.syncUnsyncedRecords();
-      _refreshState();
-    } catch (e, st) {
-      debugPrint('Batch offline sync error: $e\n$st');
-    }
   }
 }

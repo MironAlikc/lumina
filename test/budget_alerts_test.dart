@@ -15,7 +15,6 @@ HistoryExpense _e(
       date: date ?? DateTime(2026, 12, 5),
       productName: id,
       price: price,
-      isSynced: false,
       category: category,
       type: type,
     );
