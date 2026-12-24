@@ -21,7 +21,6 @@ class HistoryExpenseModelAdapter extends TypeAdapter<HistoryExpenseModel> {
       date: fields[1] as DateTime,
       productName: fields[2] as String,
       price: fields[3] as double,
-      isSynced: fields[4] as bool,
       categoryId: fields[5] as String,
       type: fields[6] as TransactionType,
       categoryName: fields[7] as String?,
@@ -33,7 +32,7 @@ class HistoryExpenseModelAdapter extends TypeAdapter<HistoryExpenseModel> {
   @override
   void write(BinaryWriter writer, HistoryExpenseModel obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -42,8 +41,6 @@ class HistoryExpenseModelAdapter extends TypeAdapter<HistoryExpenseModel> {
       ..write(obj.productName)
       ..writeByte(3)
       ..write(obj.price)
-      ..writeByte(4)
-      ..write(obj.isSynced)
       ..writeByte(5)
       ..write(obj.categoryId)
       ..writeByte(6)

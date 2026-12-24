@@ -115,12 +115,6 @@ abstract class AppLocalizations {
   /// **'Limit'**
   String get limit;
 
-  /// No description provided for @overLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly limit exceeded'**
-  String get overLimit;
-
   /// No description provided for @income.
   ///
   /// In en, this message translates to:
@@ -198,12 +192,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Income'**
   String get incomeFilter;
-
-  /// No description provided for @settingsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile settings'**
-  String get settingsTitle;
 
   /// No description provided for @myWallet.
   ///
@@ -301,12 +289,6 @@ abstract class AppLocalizations {
   /// **'Yesterday'**
   String get yesterday;
 
-  /// No description provided for @confirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get confirm;
-
   /// No description provided for @addNote.
   ///
   /// In en, this message translates to:
@@ -348,12 +330,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add template'**
   String get addTemplate;
-
-  /// No description provided for @budgetPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'Period'**
-  String get budgetPeriod;
 
   /// No description provided for @noLimitsThisMonth.
   ///
@@ -463,12 +439,6 @@ abstract class AppLocalizations {
   /// **'Housing'**
   String get catHousing;
 
-  /// No description provided for @catIncome.
-  ///
-  /// In en, this message translates to:
-  /// **'Income'**
-  String get catIncome;
-
   /// No description provided for @catSalary.
   ///
   /// In en, this message translates to:
@@ -498,78 +468,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid number'**
   String get invalidNumber;
-
-  /// No description provided for @january.
-  ///
-  /// In en, this message translates to:
-  /// **'January'**
-  String get january;
-
-  /// No description provided for @february.
-  ///
-  /// In en, this message translates to:
-  /// **'February'**
-  String get february;
-
-  /// No description provided for @march.
-  ///
-  /// In en, this message translates to:
-  /// **'March'**
-  String get march;
-
-  /// No description provided for @april.
-  ///
-  /// In en, this message translates to:
-  /// **'April'**
-  String get april;
-
-  /// No description provided for @may.
-  ///
-  /// In en, this message translates to:
-  /// **'May'**
-  String get may;
-
-  /// No description provided for @june.
-  ///
-  /// In en, this message translates to:
-  /// **'June'**
-  String get june;
-
-  /// No description provided for @july.
-  ///
-  /// In en, this message translates to:
-  /// **'July'**
-  String get july;
-
-  /// No description provided for @august.
-  ///
-  /// In en, this message translates to:
-  /// **'August'**
-  String get august;
-
-  /// No description provided for @september.
-  ///
-  /// In en, this message translates to:
-  /// **'September'**
-  String get september;
-
-  /// No description provided for @october.
-  ///
-  /// In en, this message translates to:
-  /// **'October'**
-  String get october;
-
-  /// No description provided for @november.
-  ///
-  /// In en, this message translates to:
-  /// **'November'**
-  String get november;
-
-  /// No description provided for @december.
-  ///
-  /// In en, this message translates to:
-  /// **'December'**
-  String get december;
 
   /// No description provided for @mon.
   ///
@@ -679,12 +577,6 @@ abstract class AppLocalizations {
   /// **'Euro'**
   String get currencyEur;
 
-  /// No description provided for @insightNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'No expenses this month.'**
-  String get insightNoData;
-
   /// No description provided for @insightTopSpend.
   ///
   /// In en, this message translates to:
@@ -708,24 +600,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trend'**
   String get analyticsTrendTab;
-
-  /// No description provided for @tapToViewTransactions.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to view transactions'**
-  String get tapToViewTransactions;
-
-  /// No description provided for @moreThanLastMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'+{percent}% vs last month'**
-  String moreThanLastMonth(String percent);
-
-  /// No description provided for @lessThanLastMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'-{percent}% vs last month'**
-  String lessThanLastMonth(String percent);
 
   /// No description provided for @topTransactions.
   ///
@@ -894,18 +768,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lumina report for {month}.{year}'**
   String exportShareText(String month, String year);
-
-  /// No description provided for @matrixIncomeTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Income total'**
-  String get matrixIncomeTotal;
-
-  /// No description provided for @matrixExpenseTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Expense total'**
-  String get matrixExpenseTotal;
 
   /// No description provided for @matrixNet.
   ///
@@ -1134,12 +996,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Destination account'**
   String get targetAccountLabel;
-
-  /// No description provided for @createAccountFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Create an account first'**
-  String get createAccountFirst;
 
   /// No description provided for @saveFailed.
   ///
@@ -1726,7 +1582,7 @@ abstract class AppLocalizations {
   /// No description provided for @monoChooseCard.
   ///
   /// In en, this message translates to:
-  /// **'Choose a card'**
+  /// **'Choose cards'**
   String get monoChooseCard;
 
   /// No description provided for @monoNoCards.
@@ -1759,12 +1615,6 @@ abstract class AppLocalizations {
   /// **'Sync now'**
   String get monoSyncNow;
 
-  /// No description provided for @monoNeverSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not synced yet'**
-  String get monoNeverSynced;
-
   /// No description provided for @monoNothingNew.
   ///
   /// In en, this message translates to:
@@ -1774,7 +1624,7 @@ abstract class AppLocalizations {
   /// No description provided for @monoFirstSyncSoon.
   ///
   /// In en, this message translates to:
-  /// **'Transactions will start loading automatically in a minute'**
+  /// **'Transactions will load by themselves soon'**
   String get monoFirstSyncSoon;
 
   /// No description provided for @monoDisconnect.
@@ -1786,7 +1636,7 @@ abstract class AppLocalizations {
   /// No description provided for @monoDisconnectConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Disconnect Monobank? Imported transactions and the account will stay.'**
+  /// **'Disconnect Monobank? Imported transactions and accounts will stay.'**
   String get monoDisconnectConfirm;
 
   /// No description provided for @monoAutoNote.
@@ -2011,47 +1861,11 @@ abstract class AppLocalizations {
   /// **'Terms of Use'**
   String get legalTerms;
 
-  /// No description provided for @proFeatureReceiptsHintQr.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan the receipt QR code — the purchase is added for you'**
-  String get proFeatureReceiptsHintQr;
-
   /// No description provided for @appVersionLabel.
   ///
   /// In en, this message translates to:
   /// **'Version {version}'**
   String appVersionLabel(String version);
-
-  /// No description provided for @reviewAccessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Access code'**
-  String get reviewAccessTitle;
-
-  /// No description provided for @reviewAccessHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the code'**
-  String get reviewAccessHint;
-
-  /// No description provided for @reviewAccessApply.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get reviewAccessApply;
-
-  /// No description provided for @reviewAccessDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Pro is now unlocked on this device'**
-  String get reviewAccessDone;
-
-  /// No description provided for @reviewAccessWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid code'**
-  String get reviewAccessWrong;
 
   /// No description provided for @addTodayAfter.
   ///

@@ -3,7 +3,7 @@ import 'package:lumina/features/pro/data/pro_service.dart';
 
 /// `true` when Lumina Pro is active. Single source of truth for gating.
 class ProCubit extends Cubit<bool> {
-  ProCubit(this._service) : super(ProService.unlockedLocally) {
+  ProCubit(this._service) : super(ProService.devUnlocked) {
     _service.listen(_set);
     refresh();
   }

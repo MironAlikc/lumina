@@ -34,7 +34,7 @@ class CategoriesLocalDataSource {
     for (final rec in _history.values) {
       final target = fromTo[rec.categoryId];
       if (target == null) continue;
-      updates[rec.id] = rec.copyWith(categoryId: target, isSynced: false);
+      updates[rec.id] = rec.copyWith(categoryId: target);
     }
     if (updates.isNotEmpty) {
       await _history.putAll(updates);

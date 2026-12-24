@@ -18,9 +18,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limit => 'Limit';
 
   @override
-  String get overLimit => 'Monthly limit exceeded';
-
-  @override
   String get income => 'Income';
 
   @override
@@ -58,9 +55,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incomeFilter => 'Income';
-
-  @override
-  String get settingsTitle => 'Profile settings';
 
   @override
   String get myWallet => 'My wallet';
@@ -112,9 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yesterday => 'Yesterday';
 
   @override
-  String get confirm => 'Confirm';
-
-  @override
   String get addNote => 'Add a note…';
 
   @override
@@ -135,9 +126,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addTemplate => 'Add template';
-
-  @override
-  String get budgetPeriod => 'Period';
 
   @override
   String get noLimitsThisMonth => 'No limits set for this month yet.';
@@ -195,9 +183,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catHousing => 'Housing';
 
   @override
-  String get catIncome => 'Income';
-
-  @override
   String get catSalary => 'Salary';
 
   @override
@@ -211,42 +196,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidNumber => 'Invalid number';
-
-  @override
-  String get january => 'January';
-
-  @override
-  String get february => 'February';
-
-  @override
-  String get march => 'March';
-
-  @override
-  String get april => 'April';
-
-  @override
-  String get may => 'May';
-
-  @override
-  String get june => 'June';
-
-  @override
-  String get july => 'July';
-
-  @override
-  String get august => 'August';
-
-  @override
-  String get september => 'September';
-
-  @override
-  String get october => 'October';
-
-  @override
-  String get november => 'November';
-
-  @override
-  String get december => 'December';
 
   @override
   String get mon => 'Mon';
@@ -303,9 +252,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyEur => 'Euro';
 
   @override
-  String get insightNoData => 'No expenses this month.';
-
-  @override
   String insightTopSpend(String category, String percent) {
     return 'You spend the most on «$category» ($percent% of expenses).';
   }
@@ -318,19 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsTrendTab => 'Trend';
-
-  @override
-  String get tapToViewTransactions => 'Tap to view transactions';
-
-  @override
-  String moreThanLastMonth(String percent) {
-    return '+$percent% vs last month';
-  }
-
-  @override
-  String lessThanLastMonth(String percent) {
-    return '-$percent% vs last month';
-  }
 
   @override
   String get topTransactions => 'Top transactions';
@@ -432,12 +365,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String exportShareText(String month, String year) {
     return 'Lumina report for $month.$year';
   }
-
-  @override
-  String get matrixIncomeTotal => 'Income total';
-
-  @override
-  String get matrixExpenseTotal => 'Expense total';
 
   @override
   String get matrixNet => 'Net';
@@ -557,9 +484,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get targetAccountLabel => 'Destination account';
-
-  @override
-  String get createAccountFirst => 'Create an account first';
 
   @override
   String get saveFailed => 'Couldn\'t save. Please try again.';
@@ -905,7 +829,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The token only lets the app read your statement — it cannot move money. It is kept in the phone’s secure storage.';
 
   @override
-  String get monoChooseCard => 'Choose a card';
+  String get monoChooseCard => 'Choose cards';
 
   @override
   String get monoNoCards => 'Monobank has no cards in the selected currency';
@@ -926,21 +850,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monoSyncNow => 'Sync now';
 
   @override
-  String get monoNeverSynced => 'Not synced yet';
-
-  @override
   String get monoNothingNew => 'No new transactions';
 
   @override
-  String get monoFirstSyncSoon =>
-      'Transactions will start loading automatically in a minute';
+  String get monoFirstSyncSoon => 'Transactions will load by themselves soon';
 
   @override
   String get monoDisconnect => 'Disconnect';
 
   @override
   String get monoDisconnectConfirm =>
-      'Disconnect Monobank? Imported transactions and the account will stay.';
+      'Disconnect Monobank? Imported transactions and accounts will stay.';
 
   @override
   String get monoAutoNote => 'Also updates when you pull down the home screen.';
@@ -1080,28 +1000,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalTerms => 'Terms of Use';
 
   @override
-  String get proFeatureReceiptsHintQr =>
-      'Scan the receipt QR code — the purchase is added for you';
-
-  @override
   String appVersionLabel(String version) {
     return 'Version $version';
   }
-
-  @override
-  String get reviewAccessTitle => 'Access code';
-
-  @override
-  String get reviewAccessHint => 'Enter the code';
-
-  @override
-  String get reviewAccessApply => 'Apply';
-
-  @override
-  String get reviewAccessDone => 'Pro is now unlocked on this device';
-
-  @override
-  String get reviewAccessWrong => 'Invalid code';
 
   @override
   String addTodayAfter(String amount) {

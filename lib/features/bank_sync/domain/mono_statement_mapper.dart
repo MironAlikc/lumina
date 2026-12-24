@@ -10,6 +10,8 @@ class MonoStatementMapper {
 
   static String recordId(MonoStatementItem item) => '$idPrefix${item.id}';
 
+  static bool isImported(String recordId) => recordId.startsWith(idPrefix);
+
   /// "  Сільпо  " / "СІЛЬПО" → "сільпо": one key per merchant.
   static String merchantKey(String name) =>
       name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -29,8 +31,8 @@ class MonoStatementMapper {
     };
   }
 
-  /// [existingIds]: ids already stored. Those are skipped so a re-sync never
-  /// duplicates records or overwrites a category the user corrected.
+  /// [existingIds]: ids already stored or dismissed. Those are skipped so a
+  /// re-sync never duplicates records or overwrites a corrected category.
   List<HistoryExpense> call({
     required List<MonoStatementItem> items,
     required String luminaAccountId,
@@ -55,7 +57,6 @@ class MonoStatementMapper {
           ).toLocal(),
           productName: description.isNotEmpty ? description : 'Monobank',
           price: item.amount.abs() / 100,
-          isSynced: false,
           category: isExpense
               ? learnedCategories[merchantKey(description)] ??
                   MccCategoryMapper.categoryFor(item.mcc)

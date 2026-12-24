@@ -83,11 +83,31 @@ enum OcrPlugin {
     let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
     do {
       try handler.perform([request])
-      return (request.results ?? [])
-        .compactMap { $0.topCandidates(1).first?.string }
-        .joined(separator: "\n")
+      return joinRows(request.results ?? [])
     } catch {
       return nil
     }
+  }
+
+  /// Vision returns a receipt's name and price columns as separate blocks.
+  /// Joins blocks that sit on the same printed row, left to right.
+  private static func joinRows(_ observations: [VNRecognizedTextObservation]) -> String {
+    var rows: [[VNRecognizedTextObservation]] = []
+    for item in observations.sorted(by: { $0.boundingBox.midY > $1.boundingBox.midY }) {
+      if let last = rows.last?.last,
+         abs(last.boundingBox.midY - item.boundingBox.midY)
+           < min(last.boundingBox.height, item.boundingBox.height) / 2 {
+        rows[rows.count - 1].append(item)
+      } else {
+        rows.append([item])
+      }
+    }
+    return rows
+      .map { row in
+        row.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+          .compactMap { $0.topCandidates(1).first?.string }
+          .joined(separator: " ")
+      }
+      .joined(separator: "\n")
   }
 }

@@ -112,7 +112,6 @@ class _AccountsView extends StatelessWidget {
       price: transferData.amount,
       category: 'cat_transfer',
       type: 'transfer',
-      isSynced: false,
       accountId: sourceAccount.id,
       targetAccountId: transferData.targetAccountId,
     );

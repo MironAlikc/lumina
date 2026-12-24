@@ -97,7 +97,6 @@ class _GoalsView extends StatelessWidget {
             // Saving is not spending: as a transfer it leaves the account
             // but doesn't count towards expenses, limits or analytics.
             type: 'transfer',
-            isSynced: false,
             accountId: input.accountId,
           ),
         ),
@@ -137,7 +136,6 @@ class _GoalsView extends StatelessWidget {
             price: goal.currentAmount,
             category: IGoalRepository.goalsCategoryId,
             type: 'transfer',
-            isSynced: false,
             targetAccountId: refundTo,
           ),
         );

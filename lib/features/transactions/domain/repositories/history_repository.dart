@@ -7,13 +7,13 @@ abstract interface class IHistoryRepository {
 
   Future<void> saveExpense(HistoryExpense expense);
 
-  Future<void> syncWithCloud(HistoryExpense expense);
-
   Future<void> deleteExpense(String id);
 
-  Future<void> deleteFromCloud(String id);
+  /// Records a bank sync must leave alone: operations the user deleted, and
+  /// both sides of a purchase recorded by hand and by the bank.
+  Set<String> getHandledImportIds();
 
-  Future<void> syncUnsyncedRecords();
+  Future<void> markImportHandled(Iterable<String> ids);
 
   double getBudgetLimit();
 

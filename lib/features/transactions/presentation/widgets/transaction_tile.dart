@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:lumina/core/services/supabase_sync_service.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
@@ -156,7 +155,6 @@ class TransactionTile extends StatelessWidget {
         : (category?.icon ?? Icons.receipt_long_rounded);
 
     final amountText = _signedAmount(locale);
-    final showSyncState = SupabaseSyncService.instance.isAuthenticated;
 
     final tile = Container(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -232,30 +230,13 @@ class TransactionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      amountText,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: _amountColor(mainText),
-                      ),
-                    ),
-                    if (showSyncState) ...[
-                      const SizedBox(height: 2),
-                      Icon(
-                        record.isSynced
-                            ? Icons.cloud_done_rounded
-                            : Icons.cloud_upload_rounded,
-                        size: 12,
-                        color: record.isSynced
-                            ? LuminaColors.success
-                            : Colors.amber,
-                      ),
-                    ],
-                  ],
+                Text(
+                  amountText,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: _amountColor(mainText),
+                  ),
                 ),
                 if (onEdit != null)
                   IconButton(

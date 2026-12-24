@@ -20,7 +20,6 @@ import 'package:lumina/features/recurring/domain/repositories/recurring_reposito
 import 'package:lumina/features/recurring/presentation/cubits/recurring_cubit.dart';
 import 'package:lumina/features/transactions/data/repositories/history_repository_impl.dart';
 import 'package:lumina/features/transactions/domain/repositories/history_repository.dart';
-import 'package:lumina/features/transactions/domain/usecases/save_expense_usecase.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 
 final sl = GetIt.instance;
@@ -37,9 +36,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ProService>(ProService.new);
   sl.registerLazySingleton<MonobankSyncService>(
     () => MonobankSyncService(historyRepository: sl<IHistoryRepository>()),
-  );
-  sl.registerLazySingleton<SaveExpenseUseCase>(
-    () => SaveExpenseUseCase(sl<IHistoryRepository>()),
   );
   sl.registerLazySingleton<CalculateMonthAnalytics>(
     () => const CalculateMonthAnalytics(),

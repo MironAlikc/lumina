@@ -6,7 +6,6 @@ class HistoryExpense extends Equatable {
     required this.date,
     required this.productName,
     required this.price,
-    required this.isSynced,
     required this.category,
     required this.type,
     this.accountId,
@@ -17,7 +16,6 @@ class HistoryExpense extends Equatable {
   final DateTime date;
   final String productName;
   final double price;
-  final bool isSynced;
   final String category;
   final String type;
   final String? accountId;
@@ -32,7 +30,6 @@ class HistoryExpense extends Equatable {
     DateTime? date,
     String? productName,
     double? price,
-    bool? isSynced,
     String? category,
     String? type,
     String? accountId,
@@ -43,7 +40,6 @@ class HistoryExpense extends Equatable {
       date: date ?? this.date,
       productName: productName ?? this.productName,
       price: price ?? this.price,
-      isSynced: isSynced ?? this.isSynced,
       category: category ?? this.category,
       type: type ?? this.type,
       accountId: accountId != null
@@ -61,7 +57,6 @@ class HistoryExpense extends Equatable {
         date,
         productName,
         price,
-        isSynced,
         category,
         type,
         accountId,

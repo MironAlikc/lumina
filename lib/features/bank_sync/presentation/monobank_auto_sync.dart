@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lumina/core/di/injection_container.dart';
@@ -27,33 +29,52 @@ class MonobankAutoSync extends StatefulWidget {
 class _MonobankAutoSyncState extends State<MonobankAutoSync>
     with WidgetsBindingObserver {
   final _service = sl<MonobankSyncService>();
+  Timer? _nextCard;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeSync());
+    _service.addListener(_scheduleNext);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
   @override
   void dispose() {
+    _nextCard?.cancel();
+    _service.removeListener(_scheduleNext);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _maybeSync();
+    if (state == AppLifecycleState.resumed) _refresh();
   }
 
-  Future<void> _maybeSync() async {
+  /// Starts a round over all cards unless they are fresh already.
+  void _refresh() {
+    final threshold = DateTime.now().subtract(MonobankAutoSync.minGap);
+    final stale = _service.store.cards
+        .any((c) => c.lastSync == null || c.lastSync!.isBefore(threshold));
+    if (stale) _service.markAllDue();
+    _syncNext();
+  }
+
+  /// One card per request, one request per minute: the rest wait here.
+  void _scheduleNext() {
+    _nextCard?.cancel();
+    if (!_service.hasPending) return;
+    _nextCard = Timer(
+      _service.cooldownLeft() + const Duration(seconds: 1),
+      _syncNext,
+    );
+  }
+
+  Future<void> _syncNext() async {
     if (!mounted || !context.read<ProCubit>().state) return;
-    if (_service.cooldownLeft() > Duration.zero) return;
-    final last = _service.store.lastSync;
-    if (last != null &&
-        DateTime.now().difference(last) < MonobankAutoSync.minGap) {
-      return;
-    }
+    if (!_service.hasPending) return;
+    if (_service.cooldownLeft() > Duration.zero) return _scheduleNext();
     if (!await _service.isConnected() || !mounted) return;
 
     final loc = AppLocalizations.of(context)!;
@@ -78,7 +99,7 @@ class _MonobankAutoSyncState extends State<MonobankAutoSync>
   @override
   Widget build(BuildContext context) => BlocListener<ProCubit, bool>(
         listenWhen: (was, isPro) => !was && isPro,
-        listener: (_, __) => _maybeSync(),
+        listener: (_, __) => _refresh(),
         child: widget.child,
       );
 }

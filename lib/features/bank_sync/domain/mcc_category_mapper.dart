@@ -8,6 +8,9 @@ abstract final class MccCategoryMapper {
   static const entertainment = 'cat_entertainment';
   static const housing = 'cat_housing';
 
+  /// Money sent from card to card.
+  static const personToPerson = 4829;
+
   /// ATM / cash withdrawals and cash-like operations: money moves to cash,
   /// it is not spent. Importing them as expenses would double-count once
   /// the cash itself is spent.
