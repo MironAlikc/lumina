@@ -23,15 +23,12 @@ class LanguageSettingsTile extends StatelessWidget {
     final currentName = _options
         .firstWhere((o) => o.code == current, orElse: () => _options.first)
         .nativeName;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText =
-        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SettingsTile(
       icon: Icons.language_rounded,
       iconColor: const Color(0xFF8B5CF6),
       title: loc.interfaceLanguage,
-      trailing: Text(currentName, style: TextStyle(color: secondaryText)),
+      value: currentName,
       onTap: () {
         HapticFeedback.lightImpact();
         _openDialog(context, current);

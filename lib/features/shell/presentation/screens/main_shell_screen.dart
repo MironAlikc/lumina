@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/constants/app_tabs.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/widgets/lumina_nav_bar_widget.dart';
 import 'package:lumina/features/bank_sync/presentation/monobank_auto_sync.dart';
 import 'package:lumina/features/home_widget/home_widget_sync.dart';
@@ -33,7 +34,7 @@ class MainShellScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor =
         isDark ? LuminaColors.darkBackground : LuminaColors.background;
-    final bottomInset = MediaQuery.paddingOf(context).bottom + 14;
+    final navBarGap = LuminaDimensions.navBarGap(context);
 
     return HomeWidgetSync(
         child: ReminderScheduler(
@@ -51,10 +52,30 @@ class MainShellScreen extends StatelessWidget {
           body: Stack(
             children: [
               Positioned.fill(child: shell),
+              // Content fades out behind the bar instead of peeking out
+              // from under it.
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: bottomInset,
+                bottom: 0,
+                height: LuminaDimensions.navBarSpace(context),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, 0.6],
+                        colors: [bgColor.withValues(alpha: 0), bgColor],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: navBarGap,
                 child: Align(
                   heightFactor: 1,
                   child: Padding(

@@ -74,6 +74,7 @@
   "addLimit": "Добавить лимит",
   "selectLanguage": "Выберите язык",
   "selectCurrency": "Выберите валюту",
+  "removeLimit": "Убрать лимит",
   "limitNotSet": "Не задан",
   "exportSuccess": "Экспорт сохранён",
   "exportFailed": "Не удалось экспортировать",

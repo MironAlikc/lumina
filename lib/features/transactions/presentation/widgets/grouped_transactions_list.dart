@@ -136,7 +136,7 @@ class GroupedTransactionsList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
               child: Row(
                 children: [
                   Expanded(
@@ -166,7 +166,7 @@ class GroupedTransactionsList extends StatelessWidget {
             ),
             ...dayTransactions.map(
               (tx) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TransactionTile(
                   record: tx,
                   category: _findCategory(tx),

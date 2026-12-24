@@ -87,13 +87,7 @@ class ReminderSettingsTiles extends StatelessWidget {
                 iconColor: LuminaColors.primary,
                 title: loc.reminderTime,
                 onTap: () => _pickTime(context, c),
-                trailing: Text(
-                  time,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: LuminaColors.primary,
-                  ),
-                ),
+                value: time,
               ),
           ],
         );

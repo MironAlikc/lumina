@@ -120,6 +120,8 @@ class _DashboardBalanceCardState extends State<DashboardBalanceCard> {
                     tooltip: _hidden ? loc.showBalance : loc.hideBalance,
                     onPressed: _toggleHidden,
                     visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.centerRight,
                     icon: Icon(
                       _hidden
                           ? Icons.visibility_off_rounded

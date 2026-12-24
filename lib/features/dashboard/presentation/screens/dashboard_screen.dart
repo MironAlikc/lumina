@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/widgets/lumina_loading_widget.dart';
 import 'package:lumina/core/widgets/responsive_layout.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
@@ -189,7 +190,7 @@ class DashboardScreen extends StatelessWidget {
                     const RecentTransactionsList(limit: 5),
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: MediaQuery.paddingOf(context).bottom + 110,
+                        height: LuminaDimensions.navBarSpace(context),
                       ),
                     ),
                   ],

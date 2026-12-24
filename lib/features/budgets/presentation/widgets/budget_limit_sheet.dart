@@ -135,7 +135,7 @@ class _BudgetLimitSheetState extends State<BudgetLimitSheet> {
             TextButton(
               onPressed: _clear,
               child: Text(
-                loc.limitNotSet,
+                loc.removeLimit,
                 style: TextStyle(
                   color: isDark
                       ? LuminaColors.darkTextSecondary

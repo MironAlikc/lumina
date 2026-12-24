@@ -199,7 +199,8 @@ class _CategorySelectorState extends State<CategorySelector> {
                 final categories = _forType(state, _type);
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 19),
+                  clipBehavior: Clip.none,
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   itemCount: categories.length + (canCreate ? 1 : 0),

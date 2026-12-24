@@ -55,21 +55,25 @@ class _AppLockTileState extends State<AppLockTile> {
           secondary: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: palette.cardMint,
-              borderRadius: BorderRadius.circular(10),
+              color: LuminaColors.accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
             ),
-            child: Icon(
+            child: const Icon(
               Icons.fingerprint_rounded,
-              color: palette.onMint,
+              color: LuminaColors.accent,
               size: 20,
             ),
           ),
-          title: Text(
-            loc.appLock,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: palette.textMain,
-              fontSize: 15,
+          // One line next to the switch, slightly smaller if it must be.
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              loc.appLock,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: palette.textMain,
+              ),
             ),
           ),
           subtitle: Text(

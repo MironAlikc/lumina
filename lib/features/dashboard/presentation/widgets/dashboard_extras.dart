@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lumina/features/budgets/domain/usecases/check_budget_alerts_usecase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -249,7 +250,6 @@ class _BudgetsCard extends StatefulWidget {
   const _BudgetsCard();
 
   static const _maxRows = 3;
-  static const _warnRatio = 0.85;
 
   @override
   State<_BudgetsCard> createState() => _BudgetsCardState();
@@ -336,7 +336,6 @@ class _BudgetsCardState extends State<_BudgetsCard> {
               ratio: ratio(b),
               label: '${Money.format(spent[b.categoryId] ?? 0, locale)} / '
                   '${Money.format(b.limitAmount, locale, symbol: symbol)}',
-              warn: ratio(b) >= _BudgetsCard._warnRatio,
             ),
         ],
       ),
@@ -351,7 +350,6 @@ class _BudgetRow extends StatelessWidget {
     required this.iconColor,
     required this.ratio,
     required this.label,
-    required this.warn,
   });
 
   final String name;
@@ -359,7 +357,6 @@ class _BudgetRow extends StatelessWidget {
   final Color iconColor;
   final double ratio;
   final String label;
-  final bool warn;
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +365,13 @@ class _BudgetRow extends StatelessWidget {
     final secondaryText =
         isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
     final track = isDark ? LuminaColors.darkInputFill : LuminaColors.inputFill;
-    final barColor = warn ? LuminaColors.error : LuminaColors.accent;
+    // Same colors as on the Budgets screen.
+    final over = ratio > 1;
+    final barColor = over
+        ? LuminaColors.error
+        : ratio >= CheckBudgetAlertsUseCase.warningShare
+            ? LuminaColors.warning
+            : LuminaColors.accent;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -392,7 +395,7 @@ class _BudgetRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: warn ? LuminaColors.error : secondaryText,
+                  color: over ? LuminaColors.error : secondaryText,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

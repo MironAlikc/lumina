@@ -15,22 +15,12 @@ class CurrencySettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final currency = context.watch<CurrencyCubit>().state;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText =
-        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SettingsTile(
       icon: Icons.currency_exchange_rounded,
       iconColor: LuminaColors.success,
       title: loc.interfaceCurrency,
-      trailing: Text(
-        '${currency.localizedName(loc)} (${currency.symbol})',
-        style: TextStyle(
-          color: secondaryText,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      value: '${currency.localizedName(loc)} (${currency.symbol})',
       onTap: () {
         HapticFeedback.lightImpact();
         _openDialog(context, currency);

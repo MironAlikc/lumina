@@ -157,7 +157,7 @@ class TransactionTile extends StatelessWidget {
     final amountText = _signedAmount(locale);
 
     final tile = Container(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+      margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: isDark
@@ -281,7 +281,7 @@ class TransactionTile extends StatelessWidget {
       ),
       direction: DismissDirection.endToStart,
       background: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+        margin: const EdgeInsets.symmetric(vertical: 5),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(

@@ -74,6 +74,7 @@
   "addLimit": "Додати ліміт",
   "selectLanguage": "Виберіть мову",
   "selectCurrency": "Виберіть валюту",
+  "removeLimit": "Прибрати ліміт",
   "limitNotSet": "Не встановлено",
   "exportSuccess": "Експорт збережено",
   "exportFailed": "Не вдалося експортувати",

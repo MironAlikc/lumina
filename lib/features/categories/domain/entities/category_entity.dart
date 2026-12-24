@@ -118,7 +118,8 @@ class CategoryEntity extends Equatable {
           id: 'cat_housing',
           name: 'Housing',
           iconKey: 'home',
-          colorHex: 0xFFEF4444,
+          // Not red: that is Shopping, next to it in charts.
+          colorHex: 0xFF06B6D4,
           type: typeExpense,
         ),
         CategoryEntity(

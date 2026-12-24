@@ -14,7 +14,6 @@ abstract final class LuminaSnackBar {
     IconData? icon,
     Duration duration = const Duration(seconds: 4),
   }) {
-    final bottomInset = MediaQuery.paddingOf(messenger.context).bottom;
     messenger
       ..clearSnackBars()
       ..showSnackBar(
@@ -28,8 +27,9 @@ abstract final class LuminaSnackBar {
             16,
             0,
             16,
-            // nav bar height + its bottom gap (see MainShellScreen) + spacing
-            LuminaDimensions.navBarHeight + 14 + 10 + bottomInset,
+            LuminaDimensions.navBarGap(messenger.context) +
+                LuminaDimensions.navBarHeight +
+                10,
           ),
           content: Row(
             children: [

@@ -1,10 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lumina/core/constants/app_tabs.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
-import 'package:lumina/core/theme/lumina_theme.dart';
+import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
 class LuminaNavBarWidget extends StatelessWidget {
@@ -24,39 +22,31 @@ class LuminaNavBarWidget extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final radius = BorderRadius.circular(32);
-    final barColor = isDark
-        ? LuminaColors.darkSurface.withValues(alpha: 0.99)
-        : LuminaColors.cardMint.withValues(alpha: 0.99);
-    final borderColor = isDark
-        ? LuminaColors.darkBorder.withValues(alpha: 0.95)
-        : LuminaColors.cardMintBorder.withValues(alpha: 0.9);
     final inactiveIconColor =
         isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: barColor,
-            borderRadius: radius,
-            border: Border.all(color: borderColor),
-            boxShadow: isDark
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.4),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : LuminaTheme.premiumShadow,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
+        borderRadius: BorderRadius.circular(LuminaDimensions.navBarHeight / 2),
+        border: Border.all(
+          color: isDark ? LuminaColors.darkBorder : LuminaColors.border,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
-          child: SizedBox(
-            height: 68,
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          height: LuminaDimensions.navBarHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _NavBarItem(
                   tab: AppTab.dashboard,
@@ -68,7 +58,7 @@ class LuminaNavBarWidget extends StatelessWidget {
                 ),
                 _NavBarItem(
                   tab: AppTab.analytics,
-                  icon: Icons.analytics_outlined,
+                  icon: Icons.bar_chart_rounded,
                   tooltip: loc.navAnalytics,
                   activeTab: activeTab,
                   inactiveColor: inactiveIconColor,
@@ -123,38 +113,39 @@ class _NavBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = activeTab == tab;
-    final color = isActive ? LuminaColors.accent : inactiveColor;
+    final accent = Theme.of(context).colorScheme.primary;
 
-    // Icon + short label: icons alone (a receipt for History?) are guesses.
     return Expanded(
-      child: Semantics(
-        button: true,
-        selected: isActive,
-        label: tooltip,
-        excludeSemantics: true,
-        child: InkResponse(
-          radius: 36,
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onSelected(tab);
-          },
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 22, color: color),
-              const SizedBox(height: 3),
-              Text(
-                tooltip,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  height: 1.1,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
+      child: Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          selected: isActive,
+          label: tooltip,
+          child: InkResponse(
+            radius: 32,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              onSelected(tab);
+            },
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                width: 48,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isActive ? 0.14 : 0),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  icon,
+                  size: 26,
+                  color: isActive ? accent : inactiveColor,
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -172,6 +163,7 @@ class _AddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: Semantics(
         button: true,
         label: tooltip,

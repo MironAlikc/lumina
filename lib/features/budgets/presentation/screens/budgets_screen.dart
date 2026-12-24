@@ -9,6 +9,7 @@ import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
 import 'package:lumina/core/widgets/lumina_empty_state.dart';
+import 'package:lumina/features/budgets/domain/usecases/check_budget_alerts_usecase.dart';
 import 'package:lumina/features/budgets/domain/entities/budget.dart';
 import 'package:lumina/features/budgets/presentation/cubits/budgets_cubit.dart';
 import 'package:lumina/features/budgets/presentation/cubits/budgets_state.dart';
@@ -19,8 +20,6 @@ import 'package:lumina/features/settings/presentation/cubits/currency_cubit.dart
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:lumina/core/utils/money_length_formatter.dart';
-
-const _warningColor = Color(0xFFF59E0B);
 
 typedef _BudgetInput = ({String categoryId, double limit});
 
@@ -425,7 +424,9 @@ class _BudgetCard extends StatelessWidget {
     final over = spent > limit;
     final color = over
         ? LuminaColors.error
-        : (ratio >= 0.8 ? _warningColor : LuminaColors.primary);
+        : (ratio >= CheckBudgetAlertsUseCase.warningShare
+            ? LuminaColors.warning
+            : LuminaColors.primary);
     final name = category?.localizedName(loc) ?? loc.otherCategory;
 
     final diff = (limit - spent).abs();

@@ -26,15 +26,12 @@ class ThemeSettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final mode = context.watch<ThemeCubit>().state;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryText =
-        isDark ? LuminaColors.darkTextSecondary : LuminaColors.textSecondary;
 
     return SettingsTile(
       icon: _icon(mode),
       iconColor: const Color(0xFF6366F1),
       title: loc.appearance,
-      trailing: Text(_label(loc, mode), style: TextStyle(color: secondaryText)),
+      value: _label(loc, mode),
       onTap: () {
         HapticFeedback.lightImpact();
         _openDialog(context, mode);

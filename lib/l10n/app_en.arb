@@ -74,6 +74,7 @@
   "addLimit": "Add limit",
   "selectLanguage": "Choose language",
   "selectCurrency": "Choose currency",
+  "removeLimit": "Remove limit",
   "limitNotSet": "Not set",
   "exportSuccess": "Export saved",
   "exportFailed": "Couldn't export",

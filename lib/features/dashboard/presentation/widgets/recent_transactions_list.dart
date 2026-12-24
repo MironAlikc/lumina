@@ -62,16 +62,11 @@ class RecentTransactionsList extends StatelessWidget {
                   ? entity.id
                   : '${entity.date.millisecondsSinceEpoch}_${entity.price}_$index';
 
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: index < items.length - 1 ? 8 : 0,
-                ),
-                child: TransactionTile(
-                  key: ValueKey(keyValue),
-                  record: HistoryExpenseModel.fromEntity(entity),
-                  category: byId[entity.category],
-                  currencySymbol: symbol,
-                ),
+              return TransactionTile(
+                key: ValueKey(keyValue),
+                record: HistoryExpenseModel.fromEntity(entity),
+                category: byId[entity.category],
+                currencySymbol: symbol,
               );
             },
           ),

@@ -66,6 +66,7 @@ class BudgetLimitTile extends StatelessWidget {
                       child: Text(
                         loc.monthlyLimit,
                         style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w500,
                           color: isDark
                               ? LuminaColors.darkTextMain

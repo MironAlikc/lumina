@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lumina/features/reminder/presentation/reminder_settings_tile.dart';
 import 'package:lumina/core/di/injection_container.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/features/bank_sync/data/monobank_sync_service.dart';
 import 'package:lumina/features/budgets/presentation/widgets/budget_limit_tile.dart';
 import 'package:lumina/features/pro/presentation/pro_cubit.dart';
@@ -67,7 +68,7 @@ class SettingsScreen extends StatelessWidget {
                 20,
                 8,
                 20,
-                MediaQuery.paddingOf(context).bottom + 120,
+                LuminaDimensions.navBarSpace(context),
               ),
               children: [
                 const ProfileCard(),

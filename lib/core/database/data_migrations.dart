@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/features/bank_sync/data/monobank_store.dart';
 import 'package:lumina/features/bank_sync/domain/mono_card_link.dart';
+import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 
 /// One-time data fixes. Each runs once (flag in settings) and must be safe
@@ -11,6 +12,7 @@ abstract final class DataMigrations {
   static Future<void> run() async {
     await _once('migration_goal_deposits_as_transfers_v1', _goalDeposits);
     await _once('migration_mono_cards_v1', _monoCards);
+    await _once('migration_housing_color_v1', _housingColor);
   }
 
   static Future<void> _once(String key, Future<void> Function() fix) async {
@@ -49,6 +51,20 @@ abstract final class DataMigrations {
       'mono_pan',
       'mono_last_sync_ms',
     ]);
+  }
+
+  /// Housing and Shopping were both red and looked like one category in
+  /// charts. A color the user picked is left alone.
+  static Future<void> _housingColor() async {
+    final box = Hive.box<CustomCategory>(HiveClient.categoriesBox);
+    final housing = box.get('cat_housing');
+    if (housing == null || housing.colorHex & 0xFFFFFF != 0xEF4444) return;
+    await box.put(
+      housing.id,
+      CustomCategory.fromEntity(
+        housing.toEntity().copyWith(colorHex: 0xFF06B6D4),
+      ),
+    );
   }
 
   /// Goal deposits used to be stored as expenses, inflating spending,

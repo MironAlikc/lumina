@@ -71,7 +71,7 @@ class _MonthChipsBarState extends State<MonthChipsBar> {
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(left: 8, right: 16),
+              padding: EdgeInsets.zero,
               itemCount: 12,
               itemBuilder: (context, index) {
                 final monthNum = index + 1;
@@ -81,7 +81,7 @@ class _MonthChipsBarState extends State<MonthChipsBar> {
                 final isSelected = historyState.selectedMonth == monthNum;
 
                 return Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: EdgeInsets.only(right: index < 11 ? 6 : 0),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
@@ -139,12 +139,17 @@ class _MonthChipsBarState extends State<MonthChipsBar> {
 
           return Row(
             children: [
-              const SizedBox(width: 12),
               _YearStepper(
                 year: historyState.selectedYear,
                 month: historyState.selectedMonth,
               ),
-              Expanded(child: chips),
+              const SizedBox(width: 6),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: chips,
+                ),
+              ),
             ],
           );
         },

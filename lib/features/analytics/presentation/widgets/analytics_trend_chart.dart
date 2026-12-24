@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
@@ -26,8 +28,17 @@ class AnalyticsTrendChart extends StatelessWidget {
 
     // ~4 grid lines whatever the amounts are. A fixed interval of 1 drew a
     // line per currency unit: thousands of lines for a normal month.
+    // Days that have not come yet are not days without spending.
+    final now = DateTime.now();
+    final month = state.selectedDate;
+    final isCurrentMonth = month.year == now.year && month.month == now.month;
+    final points = [
+      for (final p in state.dailyPoints)
+        if (!isCurrentMonth || p.day <= now.day) p,
+    ];
+
     var maxAmount = 0.0;
-    for (final p in state.dailyPoints) {
+    for (final p in points) {
       if (p.amount > maxAmount) maxAmount = p.amount;
     }
     final gridInterval = maxAmount > 0 ? maxAmount / 4 : 1.0;
@@ -38,6 +49,8 @@ class AnalyticsTrendChart extends StatelessWidget {
         height: height,
         child: LineChart(
           LineChartData(
+            minX: 1,
+            maxX: math.max(state.dailyPoints.length, 2).toDouble(),
             minY: 0,
             gridData: FlGridData(
               show: true,
@@ -125,7 +138,7 @@ class AnalyticsTrendChart extends StatelessWidget {
             borderData: FlBorderData(show: false),
             lineBarsData: [
               LineChartBarData(
-                spots: state.dailyPoints
+                spots: points
                     .map((p) => FlSpot(p.day.toDouble(), p.amount))
                     .toList(),
                 isCurved: true,

@@ -117,7 +117,7 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
         : const <HistoryExpenseModel>[];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -252,6 +252,7 @@ class _MonthlyCalendarWidgetState extends State<MonthlyCalendarWidget> {
               )
             else
               ListView.builder(
+                padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: selectedDayRecords.length,

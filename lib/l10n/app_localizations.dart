@@ -541,6 +541,12 @@ abstract class AppLocalizations {
   /// **'Choose currency'**
   String get selectCurrency;
 
+  /// No description provided for @removeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove limit'**
+  String get removeLimit;
+
   /// No description provided for @limitNotSet.
   ///
   /// In en, this message translates to:

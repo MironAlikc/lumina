@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 abstract final class LuminaDimensions {
@@ -26,4 +28,16 @@ abstract final class LuminaDimensions {
   static const double buttonHeight = 52.0;
   static const double inputHeight = 52.0;
   static const double navBarHeight = 64.0;
+
+  /// Distance from the screen edge to the floating nav bar.
+  static double navBarGap(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    // Android navigation buttons need their whole area; the thin gesture
+    // line of iPhone and Android only needs to stay visible.
+    return inset > 40 ? inset + 8 : math.max(inset - 14, 16);
+  }
+
+  /// Bottom padding that lets the last item scroll clear of the nav bar.
+  static double navBarSpace(BuildContext context) =>
+      navBarGap(context) + navBarHeight + 24;
 }

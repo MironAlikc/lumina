@@ -166,7 +166,7 @@ class MonthlyMatrixWidget extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenW = MediaQuery.sizeOf(context).width;
-        final hPad = landscape ? 8.0 : 16.0;
+        final hPad = landscape ? 8.0 : 20.0;
         final maxW = (constraints.maxWidth.isFinite && constraints.maxWidth > 0
                 ? constraints.maxWidth
                 : screenW) -

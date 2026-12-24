@@ -233,6 +233,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get selectCurrency => 'Виберіть валюту';
 
   @override
+  String get removeLimit => 'Прибрати ліміт';
+
+  @override
   String get limitNotSet => 'Не встановлено';
 
   @override

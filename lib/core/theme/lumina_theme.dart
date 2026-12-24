@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 
@@ -47,7 +49,11 @@ abstract final class LuminaTheme {
       surfaceTint: Colors.transparent,
     );
 
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      typography: _typography(scheme),
+    );
     const radius = LuminaDimensions.borderRadiusMedium;
     final roundedShape = RoundedRectangleBorder(borderRadius: radius);
 
@@ -62,6 +68,10 @@ abstract final class LuminaTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
+        // Flutter guesses this from the bar color, and takes a transparent
+        // bar for a dark one: white clock on a white screen.
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         centerTitle: true,
         iconTheme: IconThemeData(color: textMain, size: 20),
         titleTextStyle: TextStyle(
@@ -182,6 +192,20 @@ abstract final class LuminaTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
+    );
+  }
+
+  /// Material spaces letters out for Roboto; with the system font of iPhone
+  /// and Cyrillic text that looks loose.
+  static Typography _typography(ColorScheme scheme) {
+    final base = Typography.material2021(
+      platform: defaultTargetPlatform,
+      colorScheme: scheme,
+    );
+    return base.copyWith(
+      englishLike: base.englishLike.apply(letterSpacingFactor: 0),
+      dense: base.dense.apply(letterSpacingFactor: 0),
+      tall: base.tall.apply(letterSpacingFactor: 0),
     );
   }
 

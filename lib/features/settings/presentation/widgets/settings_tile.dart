@@ -10,6 +10,7 @@ class SettingsTile extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.value,
     this.trailing,
   });
 
@@ -18,6 +19,11 @@ class SettingsTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+
+  /// Current choice, shown instead of the arrow.
+  final String? value;
+
+  /// Replaces both the arrow and [value].
   final Widget? trailing;
 
   @override
@@ -63,11 +69,20 @@ class SettingsTile extends StatelessWidget {
                   ),
                 ),
           trailing: trailing ??
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: secondaryText,
-              ),
+              (value == null
+                  ? Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 16,
+                      color: secondaryText,
+                    )
+                  : Text(
+                      value!,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: secondaryText,
+                      ),
+                    )),
           onTap: onTap,
         ),
       ),

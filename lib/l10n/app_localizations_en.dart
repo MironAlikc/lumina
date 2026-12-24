@@ -234,6 +234,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectCurrency => 'Choose currency';
 
   @override
+  String get removeLimit => 'Remove limit';
+
+  @override
   String get limitNotSet => 'Not set';
 
   @override

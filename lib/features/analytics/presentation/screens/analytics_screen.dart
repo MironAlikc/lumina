@@ -167,9 +167,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       20,
-                      8,
+                      0,
                       20,
-                      MediaQuery.paddingOf(context).bottom + 120,
+                      LuminaDimensions.navBarSpace(context),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

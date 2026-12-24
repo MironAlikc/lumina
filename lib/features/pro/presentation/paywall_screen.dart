@@ -284,10 +284,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           label: loc.legalTerms,
                           url: LegalLinks.terms,
                         ),
-                        Text(
-                          '·',
-                          style: TextStyle(color: palette.textSecondary),
-                        ),
                         _LegalLink(
                           label: loc.legalPrivacy,
                           url: LegalLinks.privacy,
@@ -590,8 +586,9 @@ class _LegalLink extends StatelessWidget {
     return TextButton(
       onPressed: () => LegalLinks.open(url),
       style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(
           fontSize: 12,
           decoration: TextDecoration.underline,

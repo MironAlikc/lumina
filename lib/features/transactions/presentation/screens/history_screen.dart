@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
+import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/widgets/responsive_layout.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
 import 'package:lumina/features/categories/presentation/cubits/categories_cubit.dart';
@@ -57,7 +58,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final loc = AppLocalizations.of(context)!;
     final currencySymbol = context.watch<CurrencyCubit>().state.symbol;
     // History lives in a shell tab: leave room for the floating nav bar.
-    final bottomGap = MediaQuery.paddingOf(context).bottom + 110;
+    final bottomGap = LuminaDimensions.navBarSpace(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bgColor =
@@ -130,7 +131,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                                horizontal: 20,
                                 vertical: 4,
                               ),
                               child: ValueListenableBuilder<TextEditingValue>(
@@ -219,14 +220,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
                       child: HistoryViewSwitcher(
                         mode: viewMode,
                         onChanged: cubit.toggleViewMode,
                       ),
                     ),
                     const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.symmetric(horizontal: 20),
                       child: MonthChipsBar(),
                     ),
                     const SizedBox(height: 12),

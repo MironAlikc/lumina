@@ -404,9 +404,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     final bgColor =
         isDark ? LuminaColors.darkBackground : LuminaColors.background;
-    final surfaceColor =
-        isDark ? LuminaColors.darkSurface : LuminaColors.surface;
-    final mainText = isDark ? LuminaColors.darkTextMain : LuminaColors.textMain;
 
     final isLoading = context.select(
       (HistoryCubit cubit) => cubit.state.isLoading,
@@ -443,29 +440,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
           title: _isEditing ? Text(loc.change) : null,
-          leading: Center(
-            child: Semantics(
-              button: true,
-              label: loc.cancel,
-              child: Material(
-                color: surfaceColor,
-                shape: const CircleBorder(),
-                elevation: 1,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => context.pop(),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: mainText,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          leading: IconButton(
+            tooltip: loc.cancel,
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.close_rounded, size: 24),
           ),
           actions: [
             if (!_isEditing)
@@ -514,6 +492,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   onSelect: _setDay,
                   onPickOther: _pickDate,
                 ),
+                accountFirst: isTransfer,
                 accountLabel: _accountLabel(loc, accounts, isTransfer),
                 accountNeedsAttention: !validAccounts,
                 hasNote: _noteController.text.trim().isNotEmpty,
@@ -817,6 +796,7 @@ class _TodayHint extends StatelessWidget {
 class _MetaRow extends StatelessWidget {
   const _MetaRow({
     required this.date,
+    required this.accountFirst,
     required this.accountLabel,
     required this.accountNeedsAttention,
     required this.hasNote,
@@ -825,6 +805,9 @@ class _MetaRow extends StatelessWidget {
   });
 
   final Widget date;
+
+  /// A transfer is about accounts: both must be visible at once.
+  final bool accountFirst;
   final String accountLabel;
   final bool accountNeedsAttention;
   final bool hasNote;
@@ -845,8 +828,7 @@ class _MetaRow extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  date,
-                  const SizedBox(width: 6),
+                  if (!accountFirst) ...[date, const SizedBox(width: 6)],
                   _DateChip(
                     label: accountLabel,
                     icon: Icons.account_balance_wallet_outlined,
@@ -854,6 +836,7 @@ class _MetaRow extends StatelessWidget {
                     selected: accountNeedsAttention,
                     onTap: onAccount,
                   ),
+                  if (accountFirst) ...[const SizedBox(width: 6), date],
                 ],
               ),
             ),
