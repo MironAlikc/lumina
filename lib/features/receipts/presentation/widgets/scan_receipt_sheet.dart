@@ -135,7 +135,9 @@ class _ScanReceiptBodyState extends State<_ScanReceiptBody> {
                   ),
                 ),
               if (_busy)
-                Padding(
+                // Full width, or the sheet shrinks to the text while reading.
+                Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(
                     children: [
