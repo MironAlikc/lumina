@@ -190,9 +190,9 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
                 const SizedBox(height: 20),
               ],
               Text(
-                loc.categoryType,
+                loc.categoryType.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: secondaryText,
                 ),

@@ -302,6 +302,24 @@ class _CategoryItem extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
 
+  Widget _buildLabel() {
+    final oneWord = !label.trim().contains(' ');
+    final text = Text(
+      label,
+      textAlign: TextAlign.center,
+      maxLines: oneWord ? 1 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 10.5,
+        height: 1.15,
+        fontWeight: FontWeight.w600,
+        color: selected ? Colors.white : secondaryText,
+      ),
+    );
+    // A long single word shrinks instead of breaking in the middle.
+    return oneWord ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = category.color;
@@ -346,18 +364,7 @@ class _CategoryItem extends StatelessWidget {
                       size: 22,
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
-                        color: selected ? Colors.white : secondaryText,
-                      ),
-                    ),
+                    _buildLabel(),
                   ],
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/di/injection_container.dart';
+import 'package:lumina/core/theme/lumina_input_border.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/core/utils/money.dart';
@@ -163,11 +164,11 @@ class _SingleReceiptViewState extends State<_SingleReceiptView> {
       suffixText: suffix,
       filled: true,
       fillColor: fill,
-      enabledBorder: OutlineInputBorder(
+      enabledBorder: LuminaInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: border),
       ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      border: LuminaInputBorder(borderRadius: BorderRadius.circular(16)),
     );
   }
 

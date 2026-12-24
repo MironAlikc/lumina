@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lumina/core/enums/app_currency.dart';
+import 'package:lumina/core/theme/lumina_input_border.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/accounts/domain/entities/account.dart';
@@ -628,7 +629,7 @@ class _AmountField extends StatelessWidget {
         suffixText: symbol,
         filled: true,
         fillColor: isDark ? LuminaColors.darkSurface : LuminaColors.surface,
-        border: OutlineInputBorder(
+        border: LuminaInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),

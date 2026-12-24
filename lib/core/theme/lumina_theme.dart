@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lumina/core/theme/lumina_input_border.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 
@@ -105,19 +106,19 @@ abstract final class LuminaTheme {
           color: textSecondary.withValues(alpha: 0.75),
           fontSize: 15,
         ),
-        border: const OutlineInputBorder(
+        border: const LuminaInputBorder(
           borderRadius: radius,
           borderSide: BorderSide.none,
         ),
-        focusedBorder: OutlineInputBorder(
+        focusedBorder: LuminaInputBorder(
           borderRadius: radius,
           borderSide: BorderSide(color: activeAccent, width: 1.6),
         ),
-        errorBorder: const OutlineInputBorder(
+        errorBorder: const LuminaInputBorder(
           borderRadius: radius,
           borderSide: BorderSide(color: LuminaColors.error, width: 1.2),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
+        focusedErrorBorder: const LuminaInputBorder(
           borderRadius: radius,
           borderSide: BorderSide(color: LuminaColors.error, width: 1.6),
         ),

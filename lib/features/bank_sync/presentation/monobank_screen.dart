@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:lumina/core/di/injection_container.dart';
+import 'package:lumina/core/theme/lumina_input_border.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_palette.dart';
 import 'package:lumina/core/utils/money.dart';
@@ -322,7 +323,7 @@ class _MonobankScreenState extends State<MonobankScreen> {
             labelText: loc.monoTokenHint,
             filled: true,
             fillColor: palette.surface,
-            border: OutlineInputBorder(
+            border: LuminaInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
             ),
