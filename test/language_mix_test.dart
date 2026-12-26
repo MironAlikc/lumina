@@ -39,4 +39,12 @@ void main() {
     expect(shown('Транспорт', 'cat_food'), 'Транспорт');
     expect(shown('Кофе', 'cat_my-own'), 'Кофе');
   });
+
+  test('search finds a built-in category by its name in any language', () {
+    for (final query in ['їжа', 'Еда', 'drinks']) {
+      expect(CategoryEntity.builtInNameContains('cat_food', query), isTrue);
+    }
+    expect(CategoryEntity.builtInNameContains('cat_food', 'транспорт'), false);
+    expect(CategoryEntity.builtInNameContains('cat_my-own', 'їжа'), isFalse);
+  });
 }

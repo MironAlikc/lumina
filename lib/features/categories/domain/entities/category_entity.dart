@@ -72,6 +72,19 @@ class CategoryEntity extends Equatable {
     };
   }
 
+  /// Whether a built-in category is called [query] in any app language, so
+  /// search finds a record by the name on screen and by the stored one.
+  static bool builtInNameContains(String id, String query) {
+    final needle = query.trim().toLowerCase();
+    return AppLocalizations.supportedLocales.any(
+      (l) =>
+          builtInName(id, lookupAppLocalizations(l))
+              ?.toLowerCase()
+              .contains(needle) ??
+          false,
+    );
+  }
+
   /// A record without a note is stored under the name of its category, in the
   /// language of that moment. Shows such names in the current language and
   /// leaves the user's own notes alone.

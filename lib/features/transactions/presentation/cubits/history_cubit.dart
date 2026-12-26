@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:lumina/core/database/hive_client.dart';
 import 'package:lumina/features/accounts/presentation/cubits/account_cubit.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/recurring/domain/repositories/recurring_repository.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
@@ -251,7 +252,8 @@ class HistoryCubit extends Cubit<HistoryState> {
         ? categoryFiltered
         : categoryFiltered.where((e) {
             final nameMatch = e.productName.toLowerCase().contains(query);
-            final categoryMatch = e.category.toLowerCase().contains(query);
+            final categoryMatch = e.category.toLowerCase().contains(query) ||
+                CategoryEntity.builtInNameContains(e.category, query);
             return nameMatch || categoryMatch;
           }).toList();
 
