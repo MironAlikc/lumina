@@ -1096,7 +1096,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Ask for Face ID, fingerprint or device passcode when opening the app'**
+  /// **'Ask for fingerprint, face or device passcode when opening the app'**
   String get appLockSubtitle;
 
   /// No description provided for @appLockUnavailable.

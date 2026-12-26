@@ -227,7 +227,7 @@
   "previousMonth": "Previous month",
   "nextMonth": "Next month",
   "appLock": "App lock",
-  "appLockSubtitle": "Ask for Face ID, fingerprint or device passcode when opening the app",
+  "appLockSubtitle": "Ask for fingerprint, face or device passcode when opening the app",
   "appLockUnavailable": "Set up a screen lock or biometrics on your device first",
   "unlockReason": "Unlock Lumina",
   "unlock": "Unlock",

@@ -544,7 +544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockSubtitle =>
-      'Ask for Face ID, fingerprint or device passcode when opening the app';
+      'Ask for fingerprint, face or device passcode when opening the app';
 
   @override
   String get appLockUnavailable =>

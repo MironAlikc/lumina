@@ -543,7 +543,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get appLockSubtitle =>
-      'Запрашивать Face ID, отпечаток или код устройства при входе';
+      'Запрашивать отпечаток, лицо или код устройства при входе';
 
   @override
   String get appLockUnavailable =>

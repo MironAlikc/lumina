@@ -542,7 +542,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get appLockSubtitle =>
-      'Запитувати Face ID, відбиток або код пристрою під час входу';
+      'Запитувати відбиток, обличчя або код пристрою під час входу';
 
   @override
   String get appLockUnavailable =>
