@@ -22,7 +22,7 @@
   "budgetManagement": "Управління бюджетом",
   "monthlyLimit": "Місячний ліміт",
   "monthlyLimitLabel": "Встановіть місячний ліміт витрат для контролю бюджету",
-  "appSection": "Додаток",
+  "appSection": "Застосунок",
   "categoryBudgets": "Бюджети категорій",
   "goalsAndSavings": "Цілі та заощадження",
   "recurringPayments": "Регулярні платежі",
@@ -133,7 +133,7 @@
   },
   "goalsDeposit": "Внести",
   "goalsDeleteTitle": "Видалити ціль?",
-  "goalsDeleteConfirm": "Видалити «{title}» і весь прогресс?",
+  "goalsDeleteConfirm": "Видалити «{title}» і весь прогрес?",
   "@goalsDeleteConfirm": {
     "placeholders": {
       "title": { "type": "String" }
@@ -221,7 +221,7 @@
   "search": "Пошук транзакцій...",
   "previousMonth": "Попередній місяць",
   "nextMonth": "Наступний місяць",
-  "appLock": "Блокування додатка",
+  "appLock": "Блокування застосунку",
   "appLockSubtitle": "Запитувати Face ID, відбиток або код пристрою під час входу",
   "appLockUnavailable": "Спочатку налаштуйте блокування екрана або біометрію на пристрої",
   "unlockReason": "Розблокувати Lumina",

@@ -56,7 +56,10 @@ class CategoryEntity extends Equatable {
 
   IconData get icon => icons[iconKey] ?? Icons.category_rounded;
 
-  String localizedName(AppLocalizations loc) {
+  String localizedName(AppLocalizations loc) => builtInName(id, loc) ?? name;
+
+  /// Name of a built-in category, or null for the user's own ones.
+  static String? builtInName(String id, AppLocalizations loc) {
     return switch (id) {
       'cat_food' => loc.catFood,
       'cat_transport' => loc.catTransport,
@@ -65,8 +68,28 @@ class CategoryEntity extends Equatable {
       'cat_housing' => loc.catHousing,
       'cat_salary' || 'cat_income' => loc.catSalary,
       transferId => loc.transfer,
-      _ => name,
+      _ => null,
     };
+  }
+
+  /// A record without a note is stored under the name of its category, in the
+  /// language of that moment. Shows such names in the current language and
+  /// leaves the user's own notes alone.
+  static String localizedNote(
+    String stored,
+    String categoryId,
+    AppLocalizations loc,
+  ) {
+    final note = stored.trim();
+    final builtIn = builtInName(categoryId, loc);
+    if (builtIn == null) return note;
+    final needle = note.toLowerCase();
+    final isCategoryName = AppLocalizations.supportedLocales.any(
+      (l) =>
+          builtInName(categoryId, lookupAppLocalizations(l))!.toLowerCase() ==
+          needle,
+    );
+    return isCategoryName ? builtIn : note;
   }
 
   CategoryEntity copyWith({

@@ -190,7 +190,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _pendingCategoryId = null;
 
     final loc = AppLocalizations.of(context);
-    if (loc != null && _noteController.text == found.localizedName(loc)) {
+    // The category name saved in place of a note, in any app language.
+    if (loc != null &&
+        CategoryEntity.localizedNote(_noteController.text, found.id, loc) ==
+            found.localizedName(loc)) {
       _noteController.clear();
     }
     _fixTarget(context.read<AccountCubit>().state.accounts);

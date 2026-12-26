@@ -8,6 +8,7 @@ import 'package:lumina/core/theme/lumina_theme.dart';
 import 'package:lumina/core/widgets/lumina_dialog.dart';
 import 'package:lumina/core/widgets/lumina_snack_bar.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/features/transactions/presentation/cubits/history_cubit.dart';
 import 'package:lumina/l10n/app_localizations.dart';
@@ -70,7 +71,11 @@ class TransactionTile extends StatelessWidget {
       };
 
   String _displayName(AppLocalizations loc, String? categoryLabel) {
-    final stored = record.productName.trim();
+    final stored = CategoryEntity.localizedNote(
+      record.productName,
+      record.categoryId,
+      loc,
+    );
     if (stored.isNotEmpty) return _localizeLegacyName(stored, loc);
     if (record.isTransfer) return loc.transfer;
     if (categoryLabel != null) return categoryLabel;

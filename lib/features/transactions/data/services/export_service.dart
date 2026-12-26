@@ -4,6 +4,7 @@ import 'dart:ui' show Rect;
 
 import 'package:intl/intl.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/transactions/domain/entities/history_expense.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,7 +62,9 @@ class ExportService {
         [
           _cell(r.id),
           _cell(dateFormat.format(r.date)),
-          _cell(r.productName),
+          _cell(
+            CategoryEntity.localizedNote(r.productName, r.category, loc),
+          ),
           _cell(category),
           amountFormat.format(r.price),
           _cell(type),

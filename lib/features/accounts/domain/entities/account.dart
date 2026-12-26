@@ -17,12 +17,21 @@ class Account {
   final String iconCode;
   final int colorValue;
 
-  /// Built-in accounts are created with English names ('Cash', 'Card');
-  /// show them in the user's language until the user renames them.
-  String localizedName(AppLocalizations loc) => switch ((id, name)) {
-        ('acc_cash', 'Cash') => loc.accountNameCash,
-        ('acc_card', 'Card') => loc.accountNameCard,
-        _ => name,
+  /// Built-in accounts are stored under the name they had in the language of
+  /// that moment ('Cash', 'Готівка', 'Наличные'): show them in the current
+  /// language until the user renames them.
+  String localizedName(AppLocalizations loc) {
+    final builtIn = _builtInName(loc);
+    if (builtIn == null) return name;
+    final isUntouched = AppLocalizations.supportedLocales
+        .any((l) => _builtInName(lookupAppLocalizations(l)) == name.trim());
+    return isUntouched ? builtIn : name;
+  }
+
+  String? _builtInName(AppLocalizations loc) => switch (id) {
+        'acc_cash' => loc.accountNameCash,
+        'acc_card' => loc.accountNameCard,
+        _ => null,
       };
 
   Account copyWith({

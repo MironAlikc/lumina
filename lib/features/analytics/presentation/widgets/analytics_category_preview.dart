@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lumina/core/theme/lumina_palette.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/analytics/presentation/cubits/analytics_state.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
@@ -91,7 +92,13 @@ class AnalyticsCategoryPreview extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          t.productName.isNotEmpty ? t.productName : slice.name,
+                          t.productName.isNotEmpty
+                              ? CategoryEntity.localizedNote(
+                                  t.productName,
+                                  t.categoryId,
+                                  loc,
+                                )
+                              : slice.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

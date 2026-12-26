@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/utils/money.dart';
 import 'package:lumina/features/categories/data/models/custom_category_model.dart';
+import 'package:lumina/features/categories/domain/entities/category_entity.dart';
 import 'package:lumina/features/transactions/data/models/history_expense_model.dart';
 import 'package:lumina/l10n/app_localizations.dart';
 
@@ -541,7 +542,11 @@ class MonthlyMatrixWidget extends StatelessWidget {
                         final cat = map[_keyOf(r)];
                         final income = r.type == TransactionType.income;
                         final title = r.productName.trim().isNotEmpty
-                            ? r.productName.trim()
+                            ? CategoryEntity.localizedNote(
+                                r.productName,
+                                r.categoryId,
+                                loc,
+                              )
                             : (cat?.localizedName(loc) ?? loc.otherCategory);
                         return ListTile(
                           dense: true,

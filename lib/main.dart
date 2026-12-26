@@ -127,7 +127,7 @@ class _StartupErrorApp extends StatelessWidget {
 
   static const _texts = <String, (String, String, String)>{
     'uk': (
-      'Не вдалося запустити додаток',
+      'Не вдалося запустити застосунок',
       'Ваші дані не постраждали. Спробуйте ще раз.',
       'Спробувати знову',
     ),

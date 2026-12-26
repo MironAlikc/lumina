@@ -76,7 +76,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Встановіть місячний ліміт витрат для контролю бюджету';
 
   @override
-  String get appSection => 'Додаток';
+  String get appSection => 'Застосунок';
 
   @override
   String get categoryBudgets => 'Бюджети категорій';
@@ -331,7 +331,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String goalsDeleteConfirm(String title) {
-    return 'Видалити «$title» і весь прогресс?';
+    return 'Видалити «$title» і весь прогрес?';
   }
 
   @override
@@ -538,7 +538,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get nextMonth => 'Наступний місяць';
 
   @override
-  String get appLock => 'Блокування додатка';
+  String get appLock => 'Блокування застосунку';
 
   @override
   String get appLockSubtitle =>
