@@ -10,18 +10,24 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 ///
 /// Debug only: `--dart-define=LUMINA_DEV_PRO=true` unlocks Pro to test
 /// gated features without a purchase. Ignored in release builds.
+///
+/// Closed testing only: `--dart-define=LUMINA_TESTER_PRO=true` unlocks Pro in
+/// a release build too. Such a build says "TEST" next to the version in
+/// Settings and must never be promoted to production.
 class ProService {
   static const entitlementId = 'pro';
   static const _iosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
   static const _androidKey = String.fromEnvironment('REVENUECAT_ANDROID_KEY');
   static const _devPro = bool.fromEnvironment('LUMINA_DEV_PRO');
 
+  static const isTesterBuild = bool.fromEnvironment('LUMINA_TESTER_PRO');
+
   bool _configured = false;
 
   /// Store purchases can be made on this build.
   bool get isAvailable => _configured;
 
-  static bool get devUnlocked => kDebugMode && _devPro;
+  static bool get devUnlocked => isTesterBuild || (kDebugMode && _devPro);
 
   Future<void> init() async {
     if (kIsWeb) return;

@@ -11,6 +11,7 @@ import 'package:lumina/core/theme/lumina_colors.dart';
 import 'package:lumina/core/theme/lumina_dimensions.dart';
 import 'package:lumina/features/bank_sync/data/monobank_sync_service.dart';
 import 'package:lumina/features/budgets/presentation/widgets/budget_limit_tile.dart';
+import 'package:lumina/features/pro/data/pro_service.dart';
 import 'package:lumina/features/pro/presentation/pro_cubit.dart';
 import 'package:lumina/features/pro/presentation/pro_gate.dart';
 import 'package:lumina/features/settings/presentation/widgets/backup_settings_tile.dart';
@@ -275,7 +276,8 @@ class _VersionFooterState extends State<_VersionFooter> {
       child: FutureBuilder<PackageInfo>(
         future: _info,
         builder: (context, snap) => Text(
-          loc.appVersionLabel(snap.data?.version ?? '…'),
+          '${loc.appVersionLabel(snap.data?.version ?? '…')}'
+          '${ProService.isTesterBuild ? ' · TEST' : ''}',
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: LuminaColors.textSecondary,
