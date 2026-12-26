@@ -18,7 +18,7 @@ class LegalLinks {
     defaultValue: 'https://mironalikc.github.io/lumina-legal/terms.html',
   );
 
-  static const supportEmail = 'mironyuk.apps@gmail.com';
+  static const supportEmail = 'mirpixel.studio@gmail.com';
 
   /// Opens a pre-filled email to support; false if no mail app is set up.
   static Future<bool> email({
